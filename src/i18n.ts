@@ -22,6 +22,7 @@ const en = {
   'clock.newShift': 'New shift now',
 
   'cal.all': 'All employees',
+  'cal.allPaid': 'Everyone paid',
   'day.empty': 'Nothing logged on this day.',
   'day.future': "This day hasn't come yet, so no time can be logged on it.",
   'day.add': 'Add entry',
@@ -235,6 +236,7 @@ const ar: Record<Key, string> = {
   'clock.newShift': 'دوام جديد الآن',
 
   'cal.all': 'كل الموظفين',
+  'cal.allPaid': 'دُفع للجميع',
   'day.empty': 'لا شيء مسجّل في هذا اليوم.',
   'day.future': 'هذا اليوم لم يأتِ بعد، فلا يمكن تسجيل وقت فيه.',
   'day.add': 'إضافة سجل',

@@ -366,7 +366,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .format-hint { font-size: 13px; color: var(--muted); }
 
 /* ---------- calendar ---------- */
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; touch-action: pan-y; } /* sideways swipes turn the month */
 .cal-head { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); padding-bottom: 2px; }
 .cal-day {
   aspect-ratio: 1 / 1.1;
@@ -377,9 +377,22 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   border-radius: var(--r);
   background: var(--surface);
   border: 1px solid transparent;
-  transition: transform 120ms var(--ease);
+  transition: transform 160ms var(--ease);
 }
-.cal-day:active { transform: scale(0.94); }
+.cal-day:active { transform: scale(0.96); }
+/* a paid day: a small check in the top corner, on the reading side's end */
+.cal-paid { position: absolute; top: 5px; inset-inline-end: 5px; color: var(--accent); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: -4px; font-size: 12px; color: var(--muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend-ot { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--accent); }
+.cal-legend-paid { color: var(--accent); }
+/* a new month slides in a little from the side it came from: quick, it happens often */
+.cal.from-next { animation: cal-in-next 200ms var(--ease) both; }
+.cal.from-prev { animation: cal-in-prev 200ms var(--ease) both; }
+@keyframes cal-in-next { from { opacity: 0.3; transform: translateX(16px); } }
+@keyframes cal-in-prev { from { opacity: 0.3; transform: translateX(-16px); } }
+[dir="rtl"] .cal.from-next { animation-name: cal-in-prev; }
+[dir="rtl"] .cal.from-prev { animation-name: cal-in-next; }
 .cal-num { font-size: 15px; font-weight: 500; }
 .cal-hours { font-size: 11px; font-weight: 600; color: var(--muted); min-height: 1.2em; }
 .cal-day.has-time { background: var(--surface-2); }
