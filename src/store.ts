@@ -1,0 +1,130 @@
+import { useSyncExternalStore } from 'react'
+
+export type Lang = 'en' | 'ar'
+export type Theme = 'system' | 'light' | 'dark'
+
+export type Settings = {
+  dayHours: number
+  rate: number
+  otMult: number
+  currency: string
+  lang: Lang
+  theme: Theme
+  weekStart: number // 0 = Sunday ... 6 = Saturday, as Date.getDay()
+}
+
+export type Employee = { id: string; name: string; phone?: string; rate?: number }
+
+/** One stretch of work. Either start+end (end missing = still clocked in) or a plain hours figure. */
+export type Entry = { id: string; empId: string; date: string; start?: string; end?: string; hours?: number }
+
+export type State = { settings: Settings; employees: Employee[]; entries: Entry[] }
+
+const KEY = 'daftar.v1'
+
+const defaults: State = {
+  settings: {
+    dayHours: 8,
+    rate: 0,
+    otMult: 1.5,
+    currency: 'ILS',
+    lang: navigator.language.startsWith('ar') ? 'ar' : 'en',
+    theme: 'system',
+    weekStart: 0,
+  },
+  employees: [],
+  entries: [],
+}
+
+function load(): State {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    if (saved) return { ...defaults, ...saved, settings: { ...defaults.settings, ...saved.settings } }
+  } catch { /* corrupt storage falls back to defaults */ }
+  return defaults
+}
+
+let state = load()
+const subs = new Set<() => void>()
+
+function update(fn: (s: State) => State) {
+  state = fn(state)
+  localStorage.setItem(KEY, JSON.stringify(state))
+  subs.forEach((f) => f())
+}
+
+export function useStore() {
+  return useSyncExternalStore((cb) => (subs.add(cb), () => subs.delete(cb)), () => state)
+}
+
+export const getState = () => state
+
+/** Strict number parse that also accepts a decimal comma. Empty or junk gives NaN. */
+export const parseNum = (s: string) => (s.trim() ? Number(s.trim().replace(',', '.')) : NaN)
+
+export const sortByName = (list: Employee[], locale: string) =>
+  [...list].sort((a, b) => a.name.localeCompare(b.name, locale))
+
+/* ---------- dates ---------- */
+
+const pad = (n: number) => String(n).padStart(2, '0')
+export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+export const nowHM = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+export const parseDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+/* ---------- actions ---------- */
+
+export function saveSettings(patch: Partial<Settings>) {
+  update((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
+}
+
+export function saveEmployee(emp: Omit<Employee, 'id'> & { id?: string }): string {
+  const id = emp.id ?? crypto.randomUUID()
+  update((s) => ({
+    ...s,
+    employees: emp.id
+      ? s.employees.map((e) => (e.id === id ? { ...emp, id } : e))
+      : [...s.employees, { ...emp, id }],
+  }))
+  return id
+}
+
+export function deleteEmployee(id: string) {
+  update((s) => ({
+    ...s,
+    employees: s.employees.filter((e) => e.id !== id),
+    entries: s.entries.filter((e) => e.empId !== id),
+  }))
+}
+
+export function saveEntry(entry: Omit<Entry, 'id'> & { id?: string }) {
+  const id = entry.id ?? crypto.randomUUID()
+  update((s) => ({
+    ...s,
+    entries: entry.id
+      ? s.entries.map((e) => (e.id === id ? { ...entry, id } : e))
+      : [...s.entries, { ...entry, id }],
+  }))
+}
+
+export function deleteEntry(id: string) {
+  update((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== id) }))
+}
+
+export const openEntry = (entries: Entry[], empId: string) =>
+  entries.find((e) => e.empId === empId && e.start && !e.end && e.hours == null)
+
+export function clockIn(empId: string) {
+  const now = new Date()
+  saveEntry({ empId, date: isoDate(now), start: nowHM(now) })
+}
+
+/** Clocking out in the same minute as clocking in is treated as a mis-tap: the empty entry is dropped. */
+export function clockOut(entry: Entry) {
+  const end = nowHM()
+  if (entry.date === isoDate(new Date()) && end === entry.start) deleteEntry(entry.id)
+  else saveEntry({ ...entry, end })
+}

@@ -1,0 +1,258 @@
+import { useState } from 'react'
+import { ArrowLeftIcon, FileXlsIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
+import { useFmt } from '../i18n'
+import { rateOf, summarize } from '../pay'
+import type { Period } from '../export'
+import { deleteEmployee, getState, isoDate, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
+import { Empty, Field, PeriodPicker, Sheet, usePeriod } from '../ui'
+import { DaySheet } from './Day'
+
+export function Employees({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
+  const { employees } = useStore()
+  const open = employees.find((e) => e.id === openId)
+  return open ? <EmployeeDetail emp={open} onBack={() => setOpenId(null)} /> : <EmployeeList onOpen={setOpenId} />
+}
+
+function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
+  const { employees, entries, settings } = useStore()
+  const f = useFmt()
+  const { t } = f
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [exporting, setExporting] = useState(false)
+
+  const now = new Date()
+  const from = isoDate(new Date(now.getFullYear(), now.getMonth(), 1))
+  const to = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+  const needle = q.trim().toLowerCase()
+  const digits = needle.replace(/\D/g, '')
+  const shown = sortByName(employees, f.locale).filter((e) =>
+    !needle || e.name.toLowerCase().includes(needle) || (!!digits && !!e.phone?.replace(/\D/g, '').includes(digits)))
+
+  return (
+    <>
+      <header className="top">
+        <h1>{t('nav.employees')}</h1>
+        <div className="top-actions">
+          {employees.length > 0 && (
+            <button className="btn btn-secondary btn-small" onClick={() => setExporting(true)}><FileXlsIcon size={18} />{t('emp.exportAll')}</button>
+          )}
+          <button className="icon-btn icon-btn-accent" aria-label={t('emp.add')} onClick={() => setAdding(true)}><PlusIcon size={20} weight="bold" /></button>
+        </div>
+      </header>
+
+      {employees.length === 0 ? (
+        <Empty
+          title={t('emp.none')}
+          hint={t('emp.noneHint')}
+          action={<button className="btn btn-primary" onClick={() => setAdding(true)}><PlusIcon size={18} />{t('emp.add')}</button>}
+        />
+      ) : (
+        <>
+          <label className="search">
+            <MagnifyingGlassIcon size={18} aria-hidden />
+            <input type="search" placeholder={t('emp.search')} aria-label={t('emp.search')} value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q })}</p>}
+          {shown.length > 0 && <ul className="list">
+            {shown.map((e) => {
+              const r = summarize(e, entries, settings, from, to)
+              return (
+                <li key={e.id}>
+                  <button className="emp-row" onClick={() => onOpen(e.id)}>
+                    <span className="emp-main">
+                      <span className="emp-name">{e.name}</span>
+                      <span className="emp-sub">
+                        {t('emp.perHour', { rate: f.money(rateOf(e, settings)) })}
+                        {e.rate != null && <span className="tag">{t('emp.ownRate')}</span>}
+                      </span>
+                    </span>
+                    <span className="emp-figs num">
+                      <span>{f.money(r.pay)}</span>
+                      <span className="muted">{f.hm(r.minutes)} {t('emp.thisMonth')}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>}
+        </>
+      )}
+
+      <EmployeeForm open={adding} onClose={() => setAdding(false)} onCreated={onOpen} />
+      <ExportAllSheet open={exporting} onClose={() => setExporting(false)} />
+    </>
+  )
+}
+
+function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) {
+  const { entries, settings } = useStore()
+  const f = useFmt()
+  const { t } = f
+  const period = usePeriod()
+  const [editing, setEditing] = useState(false)
+  const [day, setDay] = useState<string | null>(null)
+  const r = summarize(emp, entries, settings, period.period.from, period.period.to)
+
+  return (
+    <>
+      <header className="top">
+        <button className="icon-btn" aria-label={t('common.back')} onClick={onBack}><ArrowLeftIcon size={20} className="flip" /></button>
+        <div className="top-title">
+          <h1>{emp.name}</h1>
+          <p className="muted num">
+            {t('emp.perHour', { rate: f.money(r.rate) })}
+            {emp.rate != null && <span className="tag">{t('emp.ownRate')}</span>}
+            {emp.phone && <> <a className="ltr" href={`tel:${emp.phone}`}>{emp.phone}</a></>}
+          </p>
+        </div>
+        <button className="icon-btn" aria-label={t('common.edit')} onClick={() => setEditing(true)}><PencilSimpleIcon size={20} /></button>
+      </header>
+
+      <PeriodPicker state={period} />
+
+      <dl className="ledger">
+        <div><dt>{t('sum.hours')}</dt><dd className="num">{f.hm(r.minutes)}</dd></div>
+        <div><dt>{t('sum.overtime')}</dt><dd className="num">{f.hm(r.overtime)}</dd></div>
+        <div className="ledger-pay"><dt>{t('sum.pay')}</dt><dd className="num">{f.money(r.pay)}</dd></div>
+      </dl>
+
+      <ExportActions emps={[emp]} period={period.period} />
+
+      {r.days.length === 0 ? (
+        <p className="muted pad">{t('sum.noDays')}</p>
+      ) : (
+        <ul className="list days">
+          {r.days.map((d) => (
+            <li key={d.date}>
+              <button className="day-row" onClick={() => setDay(d.date)}>
+                <span className="day-date">{f.day(d.date)}</span>
+                <span className="day-times num muted">
+                  {d.entries.map((e) => (e.hours != null ? f.hm(e.hours * 60) : `${e.start}-${e.end ?? '…'}`)).join('  ')}
+                </span>
+                <span className="day-figs num">
+                  {d.minutes === 0 ? <span className="live">{t('entry.open')}</span> : <span>{f.hm(d.minutes)}</span>}
+                  {d.overtime > 0 && <span className="ot">+{f.hm(d.overtime)}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <EmployeeForm open={editing} emp={emp} onClose={() => setEditing(false)} onDeleted={onBack} />
+      <DaySheet date={day} empId={emp.id} onClose={() => setDay(null)} />
+    </>
+  )
+}
+
+function ExportActions({ emps, period }: { emps: Employee[]; period: Period }) {
+  const { t } = useFmt()
+  const [busy, setBusy] = useState<'xlsx' | 'text' | null>(null)
+  const [error, setError] = useState(false)
+  const run = async (kind: 'xlsx' | 'text') => {
+    setBusy(kind)
+    setError(false)
+    try {
+      const x = await import('../export')
+      await (kind === 'xlsx' ? x.exportExcel : x.shareText)(emps, getState(), period)
+    } catch (e) {
+      // the user dismissing the share sheet is not a failure
+      if (!/cancel|abort/i.test(String(e))) setError(true)
+    } finally {
+      setBusy(null)
+    }
+  }
+  return (
+    <div className="export">
+      <div className="row-2">
+        <button className="btn btn-secondary" disabled={!!busy} onClick={() => run('xlsx')}>
+          <FileXlsIcon size={18} />{t('export.excel')}
+        </button>
+        <button className="btn btn-secondary" disabled={!!busy} onClick={() => run('text')}>
+          <ShareNetworkIcon size={18} />{t('export.text')}
+        </button>
+      </div>
+      {error && <p className="field-error">{t('export.failed')}</p>}
+    </div>
+  )
+}
+
+function ExportAllSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { employees, entries, settings } = useStore()
+  const f = useFmt()
+  const period = usePeriod()
+  const { from, to } = period.period
+  const total = employees.reduce((n, e) => n + summarize(e, entries, settings, from, to).pay, 0)
+  return (
+    <Sheet open={open} onClose={onClose} title={f.t('export.allTitle')}>
+      <div className="stack">
+        <PeriodPicker state={period} />
+        <p className="sheet-total"><span className="muted">{f.t('sum.total')}</span> <span className="num">{f.money(total)}</span></p>
+        <ExportActions emps={sortByName(employees, f.locale)} period={period.period} />
+      </div>
+    </Sheet>
+  )
+}
+
+export function EmployeeForm({ open, emp, onClose, onCreated, onDeleted }: {
+  open: boolean
+  emp?: Employee
+  onClose: () => void
+  onCreated?: (id: string) => void
+  onDeleted?: () => void
+}) {
+  const { t } = useFmt()
+  return (
+    <Sheet open={open} onClose={onClose} title={emp ? t('emp.edit') : t('emp.add')}>
+      <EmployeeFormBody emp={emp} onClose={onClose} onCreated={onCreated} onDeleted={onDeleted} />
+    </Sheet>
+  )
+}
+
+function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employee; onClose: () => void; onCreated?: (id: string) => void; onDeleted?: () => void }) {
+  const { settings } = useStore()
+  const f = useFmt()
+  const { t } = f
+  const [name, setName] = useState(emp?.name ?? '')
+  const [phone, setPhone] = useState(emp?.phone ?? '')
+  const [rate, setRate] = useState(emp?.rate?.toString() ?? '')
+  const [error, setError] = useState('')
+  const [rateError, setRateError] = useState('')
+
+  const submit = () => {
+    if (!name.trim()) return setError(t('emp.nameRequired'))
+    const r = rate.trim() ? parseNum(rate) : undefined
+    if (r !== undefined && !(r >= 0)) return setRateError(t('emp.rateInvalid'))
+    const id = saveEmployee({ id: emp?.id, name: name.trim(), phone: phone.trim() || undefined, rate: r })
+    onClose()
+    if (!emp) onCreated?.(id)
+  }
+
+  const remove = () => {
+    if (!emp || !confirm(t('emp.deleteConfirm', { name: emp.name }))) return
+    deleteEmployee(emp.id)
+    onClose()
+    onDeleted?.()
+  }
+
+  return (
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); submit() }}>
+      <Field label={t('emp.name')} error={error}>
+        <input value={name} autoFocus={!emp} onChange={(e) => { setName(e.target.value); setError('') }} />
+      </Field>
+      <Field label={t('emp.phone')} hint={t('emp.optional')}>
+        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      </Field>
+      <Field label={t('emp.rate')} error={rateError} hint={t('emp.rateHint', { rate: f.money(settings.rate) })}>
+        <input type="text" inputMode="decimal" value={rate} placeholder={String(settings.rate)} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} />
+      </Field>
+      <div className="actions">
+        {emp && <button type="button" className="btn btn-danger" onClick={remove}>{t('emp.delete')}</button>}
+        <span className="spacer" />
+        <button type="button" className="btn btn-ghost" onClick={onClose}>{t('common.cancel')}</button>
+        <button type="submit" className="btn btn-primary">{t('common.save')}</button>
+      </div>
+    </form>
+  )
+}
