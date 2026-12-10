@@ -12,12 +12,12 @@ export function DaySheet({ date, empId, onClose }: { date: string | null; empId?
   const f = useFmt()
   return (
     <Sheet open={!!date} onClose={onClose} title={date ? f.date(date) : ''}>
-      {date && <DayBody key={date} date={date} empId={empId} />}
+      {date && <DayBody key={date} date={date} empId={empId} onSaved={onClose} />}
     </Sheet>
   )
 }
 
-function DayBody({ date, empId }: { date: string; empId?: string }) {
+function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSaved?: () => void }) {
   const { employees, entries, settings } = useStore()
   const f = useFmt()
   const { t } = f
@@ -25,7 +25,8 @@ function DayBody({ date, empId }: { date: string; empId?: string }) {
   useNow(60_000) // a shift on the clock keeps counting
 
   if (editing) {
-    return <EntryForm entry={editing === 'new' ? undefined : editing} date={date} empId={empId} onDone={() => setEditing(null)} />
+    // saving or deleting settles that entry, so the sheet closes instead of sitting on the old list
+    return <EntryForm entry={editing === 'new' ? undefined : editing} date={date} empId={empId} onDone={() => { setEditing(null); onSaved?.() }} />
   }
 
   const dayEntries = entries.filter((e) => e.date === date && (!empId || e.empId === empId))

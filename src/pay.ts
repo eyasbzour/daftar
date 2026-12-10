@@ -1,4 +1,4 @@
-import type { Employee, Entry, Settings } from './store'
+import type { Employee, Entry, Payment, Settings } from './store'
 
 export const toMin = (hm: string) => {
   const [h, m] = hm.split(':').map(Number)
@@ -43,12 +43,14 @@ export const rateOf = (emp: Employee, s: Settings) => emp.rate ?? s.rate
 
 const money = (n: number) => Math.round(n * 100) / 100
 
-export type DayRow = { date: string; entries: Entry[]; minutes: number; regular: number; overtime: number; pay: number }
-export type Summary = { days: DayRow[]; minutes: number; regular: number; overtime: number; pay: number; rate: number }
+export type DayRow = { date: string; entries: Entry[]; minutes: number; regular: number; overtime: number; pay: number; paid: boolean }
+/** `paid` is the money of the days marked as paid; `remaining` is what is still owed. */
+export type Summary = { days: DayRow[]; minutes: number; regular: number; overtime: number; pay: number; paid: number; remaining: number; rate: number }
 
 /** Per-day split: minutes up to the working day are regular, the rest is overtime at rate x multiplier. */
-export function summarize(emp: Employee, entries: Entry[], s: Settings, from: string, to: string, now = Date.now()): Summary {
+export function summarize(emp: Employee, entries: Entry[], s: Settings, from: string, to: string, now = Date.now(), payments: Payment[] = []): Summary {
   const rate = rateOf(emp, s)
+  const settled = new Set(payments.filter((p) => p.empId === emp.id).map((p) => p.date))
   const dayCap = Math.round(s.dayHours * 60)
   const byDay = new Map<string, Entry[]>()
   for (const e of entries) {
@@ -62,8 +64,10 @@ export function summarize(emp: Employee, entries: Entry[], s: Settings, from: st
       const regular = Math.min(minutes, dayCap)
       const overtime = minutes - regular
       const pay = money((regular / 60) * rate + (overtime / 60) * rate * s.otMult)
-      return { date, entries: es.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')), minutes, regular, overtime, pay }
+      return { date, entries: es.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')), minutes, regular, overtime, pay, paid: settled.has(date) }
     })
   const total = (k: 'minutes' | 'regular' | 'overtime' | 'pay') => days.reduce((n, d) => n + d[k], 0)
-  return { days, minutes: total('minutes'), regular: total('regular'), overtime: total('overtime'), pay: money(total('pay')), rate }
+  const pay = money(total('pay'))
+  const paid = money(days.filter((d) => d.paid).reduce((n, d) => n + d.pay, 0))
+  return { days, minutes: total('minutes'), regular: total('regular'), overtime: total('overtime'), pay, paid, remaining: money(pay - paid), rate }
 }

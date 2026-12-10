@@ -19,7 +19,10 @@ export type Employee = { id: string; name: string; phone?: string; rate?: number
 /** One stretch of work. Either start+end (end missing = still clocked in) or a plain hours figure. */
 export type Entry = { id: string; empId: string; date: string; start?: string; end?: string; hours?: number }
 
-export type State = { settings: Settings; employees: Employee[]; entries: Entry[] }
+/** One day of one person's pay, settled. Kept apart from the entries, which stay editable. */
+export type Payment = { empId: string; date: string; at: string }
+
+export type State = { settings: Settings; employees: Employee[]; entries: Entry[]; paid: Payment[] }
 
 const KEY = 'daftar.v1'
 
@@ -35,6 +38,7 @@ const defaults: State = {
   },
   employees: [],
   entries: [],
+  paid: [],
 }
 
 function load(): State {
@@ -106,6 +110,7 @@ export function deleteEmployee(id: string) {
     ...s,
     employees: s.employees.filter((e) => e.id !== id),
     entries: s.entries.filter((e) => e.empId !== id),
+    paid: s.paid.filter((p) => p.empId !== id),
   }))
 }
 
@@ -121,6 +126,16 @@ export function saveEntry(entry: Omit<Entry, 'id'> & { id?: string }) {
 
 export function deleteEntry(id: string) {
   update((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== id) }))
+}
+
+/** Settles or un-settles one person's day. Marking the same day twice keeps one record. */
+export function markPaid(empId: string, date: string, on: boolean) {
+  update((s) => ({
+    ...s,
+    paid: on
+      ? [...s.paid.filter((p) => !(p.empId === empId && p.date === date)), { empId, date, at: new Date().toISOString() }]
+      : s.paid.filter((p) => !(p.empId === empId && p.date === date)),
+  }))
 }
 
 export const openEntry = (entries: Entry[], empId: string) =>

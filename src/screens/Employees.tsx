@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, CheckIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { rateOf, summarize } from '../pay'
 import type { Period } from '../export'
-import { deleteEmployee, getState, isoDate, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
+import { deleteEmployee, getState, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
 import { Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
 import { DaySheet } from './Day'
 
@@ -95,14 +95,20 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
 }
 
 function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) {
-  const { entries, settings } = useStore()
+  const { entries, settings, paid } = useStore()
   useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
   const { t } = f
   const period = usePeriod()
   const [editing, setEditing] = useState(false)
   const [day, setDay] = useState<string | null>(null)
-  const r = summarize(emp, entries, settings, period.period.from, period.period.to)
+  const r = summarize(emp, entries, settings, period.period.from, period.period.to, Date.now(), paid)
+
+  // settling a day is money leaving the till, so it asks first; un-marking is free to undo
+  const togglePaid = (date: string, on: boolean) => {
+    if (on && !confirm(t('pay.confirm', { date: f.day(date) }))) return
+    markPaid(emp.id, date, on)
+  }
 
   return (
     <>
@@ -121,10 +127,11 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
 
       <PeriodPicker state={period} />
 
-      <dl className="ledger">
+      <dl className="ledger ledger-4">
         <div><dt>{t('sum.hours')}</dt><dd className="num">{f.hm(r.minutes)}</dd></div>
         <div><dt>{t('sum.overtime')}</dt><dd className="num">{f.hm(r.overtime)}</dd></div>
-        <div className="ledger-pay"><dt>{t('sum.pay')}</dt><dd className="num">{f.money(r.pay)}</dd></div>
+        <div><dt>{t('sum.paid')}</dt><dd className="num">{f.money(r.paid)}</dd></div>
+        <div className="ledger-pay"><dt>{t('sum.remaining')}</dt><dd className="num">{f.money(r.remaining)}</dd></div>
       </dl>
 
       <ExportButton emps={[emp]} period={period.period} />
@@ -134,7 +141,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
       ) : (
         <ul className="list days">
           {r.days.map((d) => (
-            <li key={d.date}>
+            <li key={d.date} className="day-line">
               <button className="day-row" onClick={() => setDay(d.date)}>
                 <span className="day-date">{f.day(d.date)}</span>
                 <span className="day-times num muted">
@@ -144,6 +151,14 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
                   {d.minutes === 0 ? <span className="live">{t('entry.open')}</span> : <span>{f.hm(d.minutes)}</span>}
                   {d.overtime > 0 && <span className="ot">+{f.hm(d.overtime)}</span>}
                 </span>
+              </button>
+              <button
+                className={`day-paid${d.paid ? ' is-paid' : ''}`}
+                aria-pressed={d.paid}
+                aria-label={d.paid ? t('pay.markUnpaid') : t('pay.markPaid')}
+                onClick={() => togglePaid(d.date, !d.paid)}
+              >
+                <CheckIcon size={20} weight={d.paid ? 'bold' : 'regular'} />
               </button>
             </li>
           ))}

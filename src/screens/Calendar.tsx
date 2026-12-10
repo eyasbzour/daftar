@@ -8,7 +8,7 @@ import { useNow } from '../ui'
 import { DaySheet } from './Day'
 
 export function Calendar() {
-  const { employees, entries, settings } = useStore()
+  const { employees, entries, settings, paid } = useStore()
   useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
   const { t } = f
@@ -42,8 +42,9 @@ export function Calendar() {
   }
 
   const scope = filter ? employees.filter((e) => e.id === filter) : employees
-  const totals = scope.map((e) => summarize(e, entries, settings, from, to))
-  const sum = (k: 'minutes' | 'overtime' | 'pay') => totals.reduce((n, r) => n + r[k], 0)
+  const totals = scope.map((e) => summarize(e, entries, settings, from, to, Date.now(), paid))
+  // days already marked as paid come off what is still owed here too
+  const sum = (k: 'minutes' | 'overtime' | 'pay' | 'paid' | 'remaining') => totals.reduce((n, r) => n + r[k], 0)
 
   const weekday = new Intl.DateTimeFormat(f.locale, { weekday: 'short' })
   const heads = Array.from({ length: 7 }, (_, i) => weekday.format(new Date(2026, 0, 4 + ((settings.weekStart + i) % 7)))) // 4 Jan 2026 is a Sunday
@@ -79,10 +80,11 @@ export function Calendar() {
         })}
       </div>
 
-      <dl className="ledger">
+      <dl className="ledger ledger-4">
         <div><dt>{t('sum.hours')}</dt><dd className="num">{f.hm(sum('minutes'))}</dd></div>
         <div><dt>{t('sum.overtime')}</dt><dd className="num">{f.hm(sum('overtime'))}</dd></div>
-        <div className="ledger-pay"><dt>{t('sum.pay')}</dt><dd className="num">{f.money(sum('pay'))}</dd></div>
+        <div><dt>{t('sum.paid')}</dt><dd className="num">{f.money(sum('paid'))}</dd></div>
+        <div className="ledger-pay"><dt>{t('sum.remaining')}</dt><dd className="num">{f.money(sum('remaining'))}</dd></div>
       </dl>
 
       <DaySheet date={day} empId={filter || undefined} onClose={() => setDay(null)} />
