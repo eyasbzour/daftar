@@ -85,7 +85,13 @@ const en = {
   'export.title': 'Export',
   'export.allTitle': 'Export all employees',
   'export.excel': 'Excel',
+  'export.excelHint': 'A summary sheet and one sheet per employee',
+  'export.pdf': 'PDF',
+  'export.pdfHint': 'Ready to print or send',
+  'export.csv': 'CSV',
+  'export.csvHint': 'A plain table for any spreadsheet app',
   'export.text': 'Share as text',
+  'export.textHint': 'A short summary for WhatsApp or notes',
   'export.failed': 'Export failed. Try again.',
   'x.summary': 'Summary',
   'x.employee': 'Employee',
@@ -232,7 +238,13 @@ const ar: Record<Key, string> = {
   'export.title': 'تصدير',
   'export.allTitle': 'تصدير كل الموظفين',
   'export.excel': 'Excel',
+  'export.excelHint': 'ورقة ملخص وورقة لكل موظف',
+  'export.pdf': 'PDF',
+  'export.pdfHint': 'جاهز للطباعة أو الإرسال',
+  'export.csv': 'CSV',
+  'export.csvHint': 'جدول بسيط لأي برنامج جداول',
   'export.text': 'مشاركة كنص',
+  'export.textHint': 'ملخص قصير لواتساب أو الملاحظات',
   'export.failed': 'فشل التصدير. حاول مرة أخرى.',
   'x.summary': 'الملخص',
   'x.employee': 'الموظف',
@@ -312,6 +324,8 @@ export function formatters(s: Settings) {
     t,
     locale,
     money: (n: number) => cur.format(n),
+    /** list separator: Arabic text uses its own comma */
+    listSep: s.lang === 'ar' ? '، ' : ', ',
     hm: (mins: number) => {
       const h = Math.floor(mins / 60)
       const m = Math.round(mins % 60)

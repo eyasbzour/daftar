@@ -11,7 +11,8 @@
   --accent-ink: light-dark(oklch(0.985 0.01 152), oklch(0.17 0.03 152));
   --accent-soft: light-dark(oklch(0.93 0.045 152), oklch(0.3 0.06 152));
   --accent-text: light-dark(oklch(0.42 0.11 152), oklch(0.82 0.13 152));
-  --ink: light-dark(oklch(0.24 0.012 150), oklch(0.93 0.006 150));
+  /* dark mode: a soft light grey, not near-white, so on-shift buttons don't glare at night */
+  --ink: light-dark(oklch(0.24 0.012 150), oklch(0.82 0.012 150));
   --ink-text: light-dark(oklch(0.97 0.004 150), oklch(0.18 0.008 150));
   --danger: light-dark(oklch(0.52 0.19 25), oklch(0.72 0.16 25));
   --focus: 0 0 0 3px light-dark(oklch(0.52 0.13 152 / 0.35), oklch(0.74 0.15 152 / 0.45));
@@ -277,6 +278,19 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 
 .period { display: grid; gap: 10px; }
 .export { display: grid; gap: 6px; }
+.export-btn { width: 100%; }
+.format-list { display: grid; gap: 4px; }
+.format-row {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px;
+  padding: 8px 12px; border-radius: var(--r); text-align: start;
+}
+.format-row:active { background: var(--surface-2); }
+.format-row:disabled { opacity: 0.5; }
+.format-row[aria-busy="true"] { opacity: 1; background: var(--surface-2); }
+.format-row svg { color: var(--accent-text); flex: none; }
+.format-text { display: grid; gap: 2px; }
+.format-label { font-weight: 600; font-size: 16px; }
+.format-hint { font-size: 13px; color: var(--muted); }
 
 /* ---------- calendar ---------- */
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }

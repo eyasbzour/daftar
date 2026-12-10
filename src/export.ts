@@ -2,22 +2,23 @@ import * as XLSX from 'xlsx'
 import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-import { formatters } from './i18n'
-import { summarize, entryMinutes } from './pay'
+import { formatters, type Fmt } from './i18n'
+import { summarize, entryMinutes, type DayRow } from './pay'
+import { drawPages, pagesToPdf, type Section } from './pdf'
 import type { Employee, State } from './store'
 
 export type Period = { from: string; to: string }
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
-async function shareFile(name: string, base64: string) {
+async function shareFile(name: string, base64: string, mime: string) {
   if (Capacitor.isNativePlatform()) {
     const { uri } = await Filesystem.writeFile({ path: name, data: base64, directory: Directory.Cache })
     await Share.share({ title: name, files: [uri] })
     return
   }
   const a = document.createElement('a')
-  a.href = `data:${XLSX_MIME};base64,${base64}`
+  a.href = `data:${mime};base64,${base64}`
   a.download = name
   a.click()
 }
@@ -31,6 +32,79 @@ const sheetName = (name: string, used: Set<string>) => {
 }
 
 const fileSafe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_')
+const fileName = (emps: Employee[], p: Period, ext: string) =>
+  `daftar_${emps.length === 1 ? fileSafe(emps[0].name) : 'all'}_${p.from}_${p.to}.${ext}`
+
+/** A day's shifts as text: 08:00-12:00, 13:00 (On shift), or plain hours. */
+const timesOf = (d: DayRow, f: Fmt) =>
+  d.entries.map((x) => (x.hours != null ? f.hm(entryMinutes(x)) : x.end ? `${x.start}-${x.end}` : `${x.start} (${f.t('entry.open')})`)).join(f.listSep)
+
+/** One row per employee per day: the plain table any spreadsheet app reads. UTF-8 with a BOM so Excel shows Arabic. */
+export async function exportCsv(emps: Employee[], state: State, p: Period) {
+  const f = formatters(state.settings)
+  const { t } = f
+  const s = state.settings
+  const h = f.decimalHours
+  const quote = (v: string | number) => {
+    const str = String(v)
+    return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
+  }
+  const rows: (string | number)[][] = [[t('x.employee'), t('x.date'), t('x.times'), t('sum.hours'), t('sum.regular'), t('sum.overtime'), t('sum.rate'), `${t('sum.pay')} (${s.currency})`]]
+  for (const e of emps) {
+    const r = summarize(e, state.entries, s, p.from, p.to)
+    for (const d of r.days) rows.push([e.name, d.date, timesOf(d, f), h(d.minutes), h(d.regular), h(d.overtime), r.rate, d.pay])
+  }
+  const csv = '\uFEFF' + rows.map((r) => r.map(quote).join(',')).join('\r\n') + '\r\n'
+  const bytes = new TextEncoder().encode(csv)
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  await shareFile(fileName(emps, p, 'csv'), btoa(bin), 'text/csv')
+}
+
+/** Printable report: a summary table, then each employee's days. */
+export async function exportPdf(emps: Employee[], state: State, p: Period) {
+  const f = formatters(state.settings)
+  const { t } = f
+  const s = state.settings
+  const sums = emps.map((e) => ({ e, r: summarize(e, state.entries, s, p.from, p.to) }))
+  const sections: Section[] = []
+  if (emps.length > 1) {
+    sections.push({
+      title: t('x.summary'),
+      table: {
+        columns: [
+          { label: t('x.employee'), width: 0.34, align: 'start' },
+          { label: t('sum.days'), width: 0.1, align: 'end' },
+          { label: t('sum.hours'), width: 0.18, align: 'end' },
+          { label: t('sum.overtime'), width: 0.18, align: 'end' },
+          { label: t('sum.pay'), width: 0.2, align: 'end' },
+        ],
+        rows: sums.map(({ e, r }) => [e.name, String(r.days.length), f.hm(r.minutes), f.hm(r.overtime), f.money(r.pay)]),
+        total: [t('sum.total'), '', f.hm(sums.reduce((n, x) => n + x.r.minutes, 0)), f.hm(sums.reduce((n, x) => n + x.r.overtime, 0)), f.money(sums.reduce((n, x) => n + x.r.pay, 0))],
+      },
+    })
+  }
+  for (const { e, r } of sums) {
+    if (!r.days.length && emps.length > 1) continue // nobody needs an empty table per person
+    sections.push({
+      title: e.name,
+      subtitle: `${t('emp.perHour', { rate: f.money(r.rate) })}${e.phone ? `   ${e.phone}` : ''}`,
+      table: {
+        columns: [
+          { label: t('x.date'), width: 0.2, align: 'start' },
+          { label: t('x.times'), width: 0.32, align: 'start' },
+          { label: t('sum.hours'), width: 0.16, align: 'end' },
+          { label: t('sum.overtime'), width: 0.14, align: 'end' },
+          { label: t('sum.pay'), width: 0.18, align: 'end' },
+        ],
+        rows: r.days.map((d) => [f.day(d.date), timesOf(d, f), f.hm(d.minutes), d.overtime ? f.hm(d.overtime) : '', f.money(d.pay)]),
+        total: [t('sum.total'), '', f.hm(r.minutes), f.hm(r.overtime), f.money(r.pay)],
+      },
+    })
+  }
+  const pages = drawPages(t('app.name'), `${f.date(p.from)} - ${f.date(p.to)}`, sections, s.lang === 'ar')
+  await shareFile(fileName(emps, p, 'pdf'), pagesToPdf(pages), 'application/pdf')
+}
 
 export async function exportExcel(emps: Employee[], state: State, p: Period) {
   const f = formatters(state.settings)
@@ -62,7 +136,7 @@ export async function exportExcel(emps: Employee[], state: State, p: Period) {
       [t('x.date'), t('x.times'), t('sum.hours'), t('sum.regular'), t('sum.overtime'), `${t('sum.pay')} (${s.currency})`],
       ...r.days.map((d) => [
         d.date,
-        d.entries.map((x) => (x.hours != null ? `${x.hours}${t('unit.h')}` : x.end ? `${x.start}-${x.end}` : `${x.start} (${t('entry.open')})`)).join(', '),
+        timesOf(d, f),
         h(d.minutes), h(d.regular), h(d.overtime), d.pay,
       ]),
       [t('sum.total'), '', h(r.minutes), h(r.regular), h(r.overtime), r.pay],
@@ -73,8 +147,7 @@ export async function exportExcel(emps: Employee[], state: State, p: Period) {
   }
 
   if (s.lang === 'ar') wb.Workbook = { Views: [{ RTL: true }] }
-  const who = emps.length === 1 ? fileSafe(emps[0].name) : 'all'
-  await shareFile(`daftar_${who}_${p.from}_${p.to}.xlsx`, XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }))
+  await shareFile(fileName(emps, p, 'xlsx'), XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }), XLSX_MIME)
 }
 
 export async function shareText(emps: Employee[], state: State, p: Period) {
@@ -89,8 +162,7 @@ export async function shareText(emps: Employee[], state: State, p: Period) {
     lines.push(`  ${t('sum.hours')}: ${f.hm(r.minutes)}  ${t('sum.overtime')}: ${f.hm(r.overtime)}`)
     if (emps.length === 1) {
       for (const d of r.days) {
-        const times = d.entries.map((x) => (x.hours != null ? f.hm(entryMinutes(x)) : x.end ? `${x.start}-${x.end}` : `${x.start} (${t('entry.open')})`)).join(', ')
-        lines.push(`  ${f.day(d.date)}: ${times} = ${f.hm(d.minutes)}`)
+        lines.push(`  ${f.day(d.date)}: ${timesOf(d, f)} = ${f.hm(d.minutes)}`)
       }
     }
     lines.push(`  ${t('sum.pay')}: ${f.money(r.pay)}`, '')

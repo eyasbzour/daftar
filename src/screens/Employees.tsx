@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeftIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { rateOf, summarize } from '../pay'
 import type { Period } from '../export'
@@ -113,7 +113,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
         <div className="ledger-pay"><dt>{t('sum.pay')}</dt><dd className="num">{f.money(r.pay)}</dd></div>
       </dl>
 
-      <ExportActions emps={[emp]} period={period.period} />
+      <ExportButton emps={[emp]} period={period.period} />
 
       {r.days.length === 0 ? (
         <p className="muted pad">{t('sum.noDays')}</p>
@@ -142,16 +142,26 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
   )
 }
 
-function ExportActions({ emps, period }: { emps: Employee[]; period: Period }) {
+const FORMATS = [
+  { kind: 'xlsx', Icon: FileXlsIcon, label: 'export.excel', hint: 'export.excelHint' },
+  { kind: 'pdf', Icon: FilePdfIcon, label: 'export.pdf', hint: 'export.pdfHint' },
+  { kind: 'csv', Icon: FileCsvIcon, label: 'export.csv', hint: 'export.csvHint' },
+  { kind: 'text', Icon: ShareNetworkIcon, label: 'export.text', hint: 'export.textHint' },
+] as const
+type Format = (typeof FORMATS)[number]['kind']
+
+/** The export formats as a list; tapping one builds the file and opens the share sheet. */
+function ExportFormats({ emps, period }: { emps: Employee[]; period: Period }) {
   const { t } = useFmt()
-  const [busy, setBusy] = useState<'xlsx' | 'text' | null>(null)
+  const [busy, setBusy] = useState<Format | null>(null)
   const [error, setError] = useState(false)
-  const run = async (kind: 'xlsx' | 'text') => {
+  const run = async (kind: Format) => {
     setBusy(kind)
     setError(false)
     try {
       const x = await import('../export')
-      await (kind === 'xlsx' ? x.exportExcel : x.shareText)(emps, getState(), period)
+      const go = { xlsx: x.exportExcel, pdf: x.exportPdf, csv: x.exportCsv, text: x.shareText }[kind]
+      await go(emps, getState(), period)
     } catch (e) {
       // the user dismissing the share sheet is not a failure
       if (!/cancel|abort/i.test(String(e))) setError(true)
@@ -161,16 +171,35 @@ function ExportActions({ emps, period }: { emps: Employee[]; period: Period }) {
   }
   return (
     <div className="export">
-      <div className="row-2">
-        <button className="btn btn-secondary" disabled={!!busy} onClick={() => run('xlsx')}>
-          <FileXlsIcon size={18} />{t('export.excel')}
-        </button>
-        <button className="btn btn-secondary" disabled={!!busy} onClick={() => run('text')}>
-          <ShareNetworkIcon size={18} />{t('export.text')}
-        </button>
-      </div>
+      <ul className="format-list">
+        {FORMATS.map(({ kind, Icon, label, hint }) => (
+          <li key={kind}>
+            <button type="button" className="format-row" disabled={!!busy} aria-busy={busy === kind} onClick={() => run(kind)}>
+              <Icon size={24} aria-hidden />
+              <span className="format-text">
+                <span className="format-label">{t(label)}</span>
+                <span className="format-hint">{t(hint)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
       {error && <p className="field-error">{t('export.failed')}</p>}
     </div>
+  )
+}
+
+/** One Export button that opens the formats in a sheet. */
+function ExportButton({ emps, period }: { emps: Employee[]; period: Period }) {
+  const { t } = useFmt()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="btn btn-secondary export-btn" onClick={() => setOpen(true)}><ExportIcon size={18} />{t('export.title')}</button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('export.title')}>
+        <ExportFormats emps={emps} period={period} />
+      </Sheet>
+    </>
   )
 }
 
@@ -185,7 +214,7 @@ function ExportAllSheet({ open, onClose }: { open: boolean; onClose: () => void 
       <div className="stack">
         <PeriodPicker state={period} />
         <p className="sheet-total"><span className="muted">{f.t('sum.total')}</span> <span className="num">{f.money(total)}</span></p>
-        <ExportActions emps={sortByName(employees, f.locale)} period={period.period} />
+        <ExportFormats emps={sortByName(employees, f.locale)} period={period.period} />
       </div>
     </Sheet>
   )
