@@ -4,7 +4,7 @@ import { App as CapApp } from '@capacitor/app'
 import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
 import { translator, useFmt, type Key } from './i18n'
 import { useStore } from './store'
-import { backStack, UpdateAction, updateError } from './ui'
+import { backStack, UpdateAction, updateError, updateHint } from './ui'
 import { ToastHost } from './toast'
 import { checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './update'
 import { Today } from './screens/Today'
@@ -91,11 +91,13 @@ function UpdateBanner() {
   const { t } = useFmt()
   if ((state.status !== 'available' && state.status !== 'downloading') || isDismissed()) return null
   const error = updateError(state, t)
+  const hint = updateHint(state, t)
   return (
     <div className="update-banner" role="status">
       <div className="update-text">
         <span>{t('upd.available', { v: state.version })}</span>
         {error && <span className="field-error">{error}</span>}
+        {hint && <span className="field-hint">{hint}</span>}
       </div>
       <UpdateAction state={state} />
       {state.status === 'available' && (

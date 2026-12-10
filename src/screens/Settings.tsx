@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CURRENCIES, useFmt } from '../i18n'
 import { parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
-import { Field, Segmented, UpdateAction, updateError } from '../ui'
+import { Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
 import { Picker } from '../Picker'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../update'
 
@@ -86,6 +86,7 @@ export function Settings() {
               {(update.status === 'available' || update.status === 'downloading') && t('upd.available', { v: update.version })}
             </span>
             {updateError(update, t) && <span className="field-error">{updateError(update, t)}</span>}
+            {updateHint(update, t) && <span className="field-hint">{updateHint(update, t)}</span>}
           </div>
           {update.status === 'available' || update.status === 'downloading'
             ? <UpdateAction state={update} />

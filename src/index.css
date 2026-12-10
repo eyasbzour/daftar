@@ -66,9 +66,10 @@ a { color: var(--accent-text); }
 .screen {
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* the top padding is a variable so a sticky search can pull itself up by exactly that much */
-  --screen-top: calc(var(--safe-top) + 12px);
-  padding: var(--screen-top) 16px 24px;
+  /* the padding under the status bar is a variable so a sticky search can pull itself up by
+     exactly that much and no further: past it the box would slide under the status bar */
+  --screen-pad: 12px;
+  padding: calc(var(--safe-top) + var(--screen-pad)) 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -124,6 +125,7 @@ a { color: var(--accent-text); }
 .btn-secondary { background: var(--surface-2); color: var(--text); }
 .btn-ghost { color: var(--muted); }
 .btn-danger { color: var(--danger); padding-inline: 4px; }
+.btn-destructive { background: var(--danger); color: var(--accent-ink); }
 .btn-small { min-height: 44px; padding: 0 14px; font-size: 14px; }
 
 .icon-btn {
@@ -266,7 +268,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 /* the search box stays at the top of the screen while the list under it scrolls */
 .sticky-search {
   position: sticky;
-  top: calc(-1 * var(--screen-top, 12px));
+  top: calc(-1 * var(--screen-pad, 12px));
   z-index: 3;
   padding-bottom: 8px;
   margin-bottom: -8px;
@@ -280,16 +282,37 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .emp-sub { font-size: 13px; color: var(--muted); }
 .emp-figs { display: grid; justify-items: end; font-weight: 600; }
 .emp-figs .muted { font-size: 12px; font-weight: 400; }
-/* a person just added: a green ring that fades out after a moment */
-.list > li.is-new .emp-row { animation: row-new 2.6s var(--ease) both; }
+/* A person just added: a thin glowing line runs once around the row's border, from the top corner
+   on the reading side back to it, then fades. It waits 300ms for the add sheet (CLOSE_MS 280 in
+   ui.tsx) to slide away, takes 900ms round the border, and is gone by 1650ms. The row itself only
+   takes the faintest tint, so the line does the pointing. */
+.list > li { scroll-margin-top: 64px; } /* clear of the sticky search when scrolled to */
+.list > li.is-new { position: relative; }
+.list > li.is-new .emp-row { animation: row-new 1650ms linear both; }
 @keyframes row-new {
-  0%, 60% { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
-  100% { background: transparent; box-shadow: inset 0 0 0 2px transparent; }
+  0%, 100% { background: transparent; }
+  18%, 73% { background: color-mix(in oklch, var(--accent-soft) 30%, transparent); }
 }
+.row-trace {
+  position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+  overflow: visible; pointer-events: none;
+  color: var(--accent);
+  filter: drop-shadow(0 0 2px var(--accent));
+  animation: trace-fade 1650ms linear both;
+}
+[dir="rtl"] .row-trace { transform: scaleX(-1); } /* start at the top right and run the other way */
+/* with motion reduced the animations are off: the full ring shows, still, until it is removed */
+.row-trace rect {
+  fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-dasharray: 100 100; stroke-dashoffset: 0;
+  animation: trace-line 900ms cubic-bezier(0.45, 0, 0.25, 1) 300ms both;
+}
+@keyframes trace-line { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes trace-fade { 0%, 73% { opacity: 1; } 100% { opacity: 0; } }
 
 .days .day-row { min-height: 52px; }
 /* the day row and its paid check side by side */
-.day-line { display: flex; align-items: center; }
+.day-line { display: flex; align-items: stretch; } /* the checkbox column runs the full row height */
 .day-line .day-row { flex: 1; min-width: 0; }
 .day-paid {
   display: grid; place-items: center; flex: none;
@@ -298,7 +321,11 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   color: var(--muted);
 }
 .day-paid:active { background: var(--surface-2); }
-.day-paid.is-paid { color: var(--accent-text); background: var(--accent-soft); }
+.day-paid.is-paid { color: var(--accent); }
+/* paid, but the day's pay changed afterwards: the check asks to be settled again */
+.day-paid.is-changed { color: var(--danger); }
+.day-paid:disabled { opacity: 0.45; }
+.paid-changed { font-size: 12px; font-weight: 500; color: var(--danger); white-space: nowrap; }
 .day-date { min-width: 88px; flex: none; font-weight: 500; font-size: 14px; white-space: nowrap; }
 .day-times { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: start; }
 [dir="rtl"] .day-times { text-align: end; }
@@ -488,7 +515,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 
 /* ---------- a phone held sideways: little height, so everything packs tighter ---------- */
 @media (orientation: landscape) and (max-height: 560px) {
-  .screen { --screen-top: calc(var(--safe-top) + 6px); padding: var(--screen-top) 20px 12px; gap: 10px; }
+  .screen { --screen-pad: 6px; padding: calc(var(--safe-top) + var(--screen-pad)) 20px 12px; gap: 10px; }
   .top { min-height: 40px; }
   .top h1 { font-size: 20px; }
   .top p { font-size: 13px; }

@@ -6,13 +6,15 @@ Daftar is a small Android app for tracking employee hours and working out what e
 
 - Today: every employee has a Clock in / Clock out button, and anyone on shift shows a live timer.
 - Calendar: a month view with the hours logged each day. Tap a day to add, edit or delete entries, either as start and end times or as a plain number of hours. You can filter it to one employee.
-- Employees: search by name or phone, add and edit people, and give someone their own hourly rate. Each person's page shows hours, overtime and pay for this week, this month, last month or any date range you pick.
-- Export: an Excel file with a summary sheet and one sheet per employee, or a plain-text summary to send on WhatsApp or keep in notes. You can export one employee or everyone.
+- Employees: search by name or phone, add and edit people, and give someone their own hourly rate. Each person's page shows hours, overtime, what has been paid and what is still owed for this week, this month, last month or any date range you pick. Each day ends in a round checkbox: tap it to mark that day paid.
+- Export: Excel (a summary sheet and one sheet per employee), PDF, CSV, or a plain-text summary to send on WhatsApp or keep in notes. Every format shows which days are paid and what is still owed. You can export one employee or everyone.
 - Settings: length of the working day, hourly rate, overtime multiplier, currency, language (English, or Arabic laid out right to left), theme and the first day of the week.
 
 ## How pay is calculated
 
 Pay is worked out one day at a time. Hours up to the length of the working day are paid at the hourly rate. Anything past that on the same day is overtime, paid at the rate times the overtime multiplier. If a shift's end time is earlier than its start time, the shift ran past midnight. An employee's own rate, when set, replaces the default.
+
+Marking a day paid records that day's pay at that moment. If hours on a paid day are added or edited later, the day is flagged as changed and the difference counts as still owed until you mark it paid again. A day with a shift still on the clock can't be marked paid, because its pay is still growing. Deleting all of a day's time also clears its paid mark.
 
 ## Build
 

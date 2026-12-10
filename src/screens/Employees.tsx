@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftIcon, CheckIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
-import { rateOf, summarize } from '../pay'
+import { rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
 import { deleteEmployee, getState, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
 import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
@@ -37,7 +37,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   useEffect(() => {
     if (!newId) return
     document.getElementById(`emp-${newId}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    const timer = setTimeout(() => setNewId(null), 2600)
+    const timer = setTimeout(() => setNewId(null), 1800) // the glow in index.css is gone by 1650ms
     return () => clearTimeout(timer)
   }, [newId])
 
@@ -81,6 +81,11 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                       <span className="muted">{f.hm(r.minutes)} {t('emp.thisMonth')}</span>
                     </span>
                   </button>
+                  {e.id === newId && (
+                    <svg className="row-trace" aria-hidden="true">
+                      <rect width="100%" height="100%" rx="8" pathLength={100} />
+                    </svg>
+                  )}
                 </li>
               )
             })}
@@ -94,6 +99,9 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   )
 }
 
+/** What the paid check is about to do: settle a day, clear its mark, or settle a changed day at its new pay. */
+type PayQuestion = { kind: 'pay' | 'unpay' | 'again'; date: string; now: number; was: number }
+
 function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) {
   const { entries, settings, paid } = useStore()
   useNow(60_000) // shifts on the clock keep counting
@@ -102,10 +110,15 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
   const period = usePeriod()
   const [editing, setEditing] = useState(false)
   const [day, setDay] = useState<string | null>(null)
-  const [ask, setAsk] = useState<{ date: string; on: boolean } | null>(null)
-  const r = summarize(emp, entries, settings, period.period.from, period.period.to, Date.now(), paid)
-
-  // both ways change what the books say, so both ask first
+  // Marking and un-marking both change what the books say, so both ask first. The question is kept
+  // apart from whether its sheet is open, so the text stays put while the sheet slides away.
+  const [ask, setAsk] = useState<PayQuestion | null>(null)
+  const [asking, setAsking] = useState(false)
+  const r = summarize(emp, entries, settings, period.period.from, period.period.to, paid)
+  const question = (d: DayRow) => {
+    setAsk(d.changed ? { kind: 'again', date: d.date, now: d.pay, was: d.paidAmount } : { kind: d.paid ? 'unpay' : 'pay', date: d.date, now: d.pay, was: d.paidAmount })
+    setAsking(true)
+  }
 
   return (
     <>
@@ -147,15 +160,23 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
                 <span className="day-figs num">
                   {d.minutes === 0 ? <span className="live">{t('entry.open')}</span> : <span>{f.hm(d.minutes)}</span>}
                   {d.overtime > 0 && <span className="ot">+{f.hm(d.overtime)}</span>}
+                  {d.changed && <span className="paid-changed">{t('pay.changed')}</span>}
                 </span>
               </button>
+              {/* a shift still on the clock has pay that is still growing, so it can't be settled yet */}
               <button
-                className={`day-paid${d.paid ? ' is-paid' : ''}`}
+                className={`day-paid${d.paid ? ' is-paid' : ''}${d.changed ? ' is-changed' : ''}`}
                 aria-pressed={d.paid}
-                aria-label={d.paid ? t('pay.markUnpaid') : t('pay.markPaid')}
-                onClick={() => setAsk({ date: d.date, on: !d.paid })}
+                aria-label={d.changed ? t('pay.markAgain') : d.paid ? t('pay.markUnpaid') : d.open ? t('pay.openShift') : t('pay.markPaid')}
+                title={!d.paid && d.open ? t('pay.openShift') : undefined}
+                disabled={!d.paid && d.open}
+                onClick={() => question(d)}
               >
-                <CheckIcon size={20} weight={d.paid ? 'bold' : 'regular'} />
+                {/* a round checkbox: empty is owed, filled is paid; a warning when the pay moved after paying */}
+                {d.changed ? <WarningCircleIcon size={24} weight="fill" />
+                  : d.paid ? <CheckCircleIcon size={24} weight="fill" />
+                  : d.open ? <CircleDashedIcon size={24} />
+                  : <CircleIcon size={24} />}
               </button>
             </li>
           ))}
@@ -165,12 +186,14 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
       <EmployeeForm open={editing} emp={emp} onClose={() => setEditing(false)} onDeleted={onBack} />
       <DaySheet date={day} empId={emp.id} onClose={() => setDay(null)} />
       <ConfirmSheet
-        open={!!ask}
-        title={ask?.on ? t('pay.markPaid') : t('pay.markUnpaid')}
-        message={ask ? t(ask.on ? 'pay.confirm' : 'pay.confirmUnpaid', { date: f.day(ask.date) }) : ''}
-        confirmLabel={ask?.on ? t('pay.markPaid') : t('pay.markUnpaid')}
-        onConfirm={() => ask && markPaid(emp.id, ask.date, ask.on)}
-        onClose={() => setAsk(null)}
+        open={asking}
+        title={ask?.kind === 'unpay' ? t('pay.markUnpaid') : t('pay.markPaid')}
+        message={!ask ? '' : t(ask.kind === 'pay' ? 'pay.confirm' : ask.kind === 'unpay' ? 'pay.confirmUnpaid' : 'pay.confirmAgain', {
+          date: f.day(ask.date), now: f.money(ask.now), was: f.money(ask.was),
+        })}
+        confirmLabel={ask?.kind === 'unpay' ? t('pay.markUnpaid') : t('pay.markPaid')}
+        onConfirm={() => ask && markPaid(emp.id, ask.date, ask.kind === 'unpay' ? null : ask.now)}
+        onClose={() => setAsking(false)}
       />
     </>
   )
@@ -336,6 +359,7 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
         title={t('emp.delete')}
         message={t('emp.deleteConfirm', { name: emp?.name ?? '' })}
         confirmLabel={t('emp.delete')}
+        danger
         onConfirm={reallyDelete}
         onClose={() => setAskingDelete(false)}
       />

@@ -19,8 +19,11 @@ export type Employee = { id: string; name: string; phone?: string; rate?: number
 /** One stretch of work. Either start+end (end missing = still clocked in) or a plain hours figure. */
 export type Entry = { id: string; empId: string; date: string; start?: string; end?: string; hours?: number }
 
-/** One day of one person's pay, settled. Kept apart from the entries, which stay editable. */
-export type Payment = { empId: string; date: string; at: string }
+/**
+ * One day of one person's pay, settled. Kept apart from the entries, which stay editable.
+ * `amount` is the day's pay when it was marked; marks from 1.1.5 to 1.1.7 have none.
+ */
+export type Payment = { empId: string; date: string; at: string; amount?: number }
 
 export type State = { settings: Settings; employees: Employee[]; entries: Entry[]; paid: Payment[] }
 
@@ -116,26 +119,45 @@ export function deleteEmployee(id: string) {
 
 export function saveEntry(entry: Omit<Entry, 'id'> & { id?: string }) {
   const id = entry.id ?? crypto.randomUUID()
-  update((s) => ({
+  // an entry moved to another day or person can leave its old day empty
+  update((s) => prunePaid({
     ...s,
     entries: entry.id
       ? s.entries.map((e) => (e.id === id ? { ...entry, id } : e))
       : [...s.entries, { ...entry, id }],
-  }))
+  })[0])
 }
 
-export function deleteEntry(id: string) {
-  update((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== id) }))
+/**
+ * Drops the paid marks of days that no longer have any time, so a day logged again later starts
+ * unpaid. Returns the marks it dropped, for an undo to put back.
+ */
+function prunePaid(s: State): [State, Payment[]] {
+  const worked = new Set(s.entries.map((e) => `${e.empId} ${e.date}`))
+  const gone = s.paid.filter((p) => !worked.has(`${p.empId} ${p.date}`))
+  return gone.length ? [{ ...s, paid: s.paid.filter((p) => !gone.includes(p)) }, gone] : [s, []]
 }
 
-/** Settles or un-settles one person's day. Marking the same day twice keeps one record. */
-export function markPaid(empId: string, date: string, on: boolean) {
-  update((s) => ({
-    ...s,
-    paid: on
-      ? [...s.paid.filter((p) => !(p.empId === empId && p.date === date)), { empId, date, at: new Date().toISOString() }]
-      : s.paid.filter((p) => !(p.empId === empId && p.date === date)),
-  }))
+/** Deletes an entry. Returns the paid marks that went with it (its day had no other time). */
+export function deleteEntry(id: string): Payment[] {
+  let gone: Payment[] = []
+  update((s) => {
+    const [next, dropped] = prunePaid({ ...s, entries: s.entries.filter((e) => e.id !== id) })
+    gone = dropped
+    return next
+  })
+  return gone
+}
+
+/**
+ * Settles one person's day at `amount`, or clears the mark with null. Marking a day again
+ * replaces its record, so re-marking a changed day settles it at its new pay.
+ */
+export function markPaid(empId: string, date: string, amount: number | null) {
+  update((s) => {
+    const others = s.paid.filter((p) => !(p.empId === empId && p.date === date))
+    return { ...s, paid: amount == null ? others : [...others, { empId, date, at: new Date().toISOString(), amount }] }
+  })
 }
 
 export const openEntry = (entries: Entry[], empId: string) =>
@@ -168,9 +190,9 @@ export function clockOutAll(now = new Date()): Entry[] {
 }
 
 /** Puts entries back exactly as given (Undo): replaces ones that still exist, re-adds deleted ones. */
-export function restoreEntries(list: Entry[]) {
+export function restoreEntries(list: Entry[], payments: Payment[] = []) {
   const ids = new Set(list.map((e) => e.id))
-  update((s) => ({ ...s, entries: [...s.entries.filter((e) => !ids.has(e.id)), ...list] }))
+  update((s) => ({ ...s, entries: [...s.entries.filter((e) => !ids.has(e.id)), ...list], paid: [...s.paid, ...payments] }))
 }
 
 /** Clocking out in the same minute as clocking in is treated as a mis-tap: the empty entry is dropped. */

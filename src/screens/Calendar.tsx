@@ -42,7 +42,7 @@ export function Calendar() {
   }
 
   const scope = filter ? employees.filter((e) => e.id === filter) : employees
-  const totals = scope.map((e) => summarize(e, entries, settings, from, to, Date.now(), paid))
+  const totals = scope.map((e) => summarize(e, entries, settings, from, to, paid))
   // days already marked as paid come off what is still owed here too
   const sum = (k: 'minutes' | 'overtime' | 'pay' | 'paid' | 'remaining') => totals.reduce((n, r) => n + r[k], 0)
 

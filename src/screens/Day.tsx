@@ -25,8 +25,15 @@ function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSav
   useNow(60_000) // a shift on the clock keeps counting
 
   if (editing) {
-    // saving or deleting settles that entry, so the sheet closes instead of sitting on the old list
-    return <EntryForm entry={editing === 'new' ? undefined : editing} date={date} empId={empId} onDone={() => { setEditing(null); onSaved?.() }} />
+    // saving or deleting settles that entry, so the sheet closes instead of sitting on the old
+    // list; Cancel changed nothing and goes back to the day's list
+    return (
+      <EntryForm
+        entry={editing === 'new' ? undefined : editing} date={date} empId={empId}
+        onDone={() => { setEditing(null); onSaved?.() }}
+        onCancel={() => setEditing(null)}
+      />
+    )
   }
 
   const dayEntries = entries.filter((e) => e.date === date && (!empId || e.empId === empId))
@@ -68,7 +75,7 @@ function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSav
   )
 }
 
-function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string; empId?: string; onDone: () => void }) {
+function EntryForm({ entry, date, empId, onDone, onCancel }: { entry?: Entry; date: string; empId?: string; onDone: () => void; onCancel: () => void }) {
   const { employees, entries } = useStore()
   const { t, locale } = useFmt()
   // employees who already have an entry on this day (other than the one being edited)
@@ -130,13 +137,13 @@ function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string
       <div className="actions">
         {entry && (
           <button type="button" className="btn btn-danger" onClick={() => {
-            deleteEntry(entry.id)
-            showToast(t('toast.entryDeleted'), () => restoreEntries([entry]))
+            const paidMarks = deleteEntry(entry.id)
+            showToast(t('toast.entryDeleted'), () => restoreEntries([entry], paidMarks))
             onDone()
           }}>{t('common.delete')}</button>
         )}
         <span className="spacer" />
-        <button type="button" className="btn btn-ghost" onClick={onDone}>{t('common.cancel')}</button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
         <button type="submit" className="btn btn-primary">{t('common.save')}</button>
       </div>
     </form>

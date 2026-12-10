@@ -166,11 +166,13 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
  * A yes/no question in a sheet. The phone's WebView does not show the browser's own confirm()
  * window, so anything that must ask before it acts asks here.
  */
-export function ConfirmSheet({ open, title, message, confirmLabel, onConfirm, onClose }: {
+export function ConfirmSheet({ open, title, message, confirmLabel, danger, onConfirm, onClose }: {
   open: boolean
   title: string
   message: string
   confirmLabel: string
+  /** the answer destroys something (deleting a person): its button is red, not the app's green */
+  danger?: boolean
   onConfirm: () => void
   onClose: () => void
 }) {
@@ -182,7 +184,7 @@ export function ConfirmSheet({ open, title, message, confirmLabel, onConfirm, on
         <div className="actions">
           <span className="spacer" />
           <button type="button" className="btn btn-ghost" onClick={onClose}>{t('common.cancel')}</button>
-          <button type="button" className="btn btn-primary" onClick={() => { onConfirm(); onClose() }}>{confirmLabel}</button>
+          <button type="button" className={`btn ${danger ? 'btn-destructive' : 'btn-primary'}`} onClick={() => { onConfirm(); onClose() }}>{confirmLabel}</button>
         </div>
       </div>
     </Sheet>
@@ -289,9 +291,16 @@ export function UpdateAction({ state }: { state: UpdateState }) {
   return <button className="btn btn-primary btn-small" onClick={() => void installUpdate()}>{t('upd.install')}</button>
 }
 
+/** What went wrong with an update, with the phone's own words after it. */
 export function updateError(state: UpdateState, t: ReturnType<typeof useFmt>['t']) {
   if (state.status !== 'available' || !state.error) return null
-  return state.error === 'download' ? t('upd.downloadFailed') : t('upd.installFailed')
+  const text = state.error === 'download' ? t('upd.downloadFailed') : t('upd.installFailed')
+  return state.detail ? `${text} (${state.detail})` : text
+}
+
+/** Once the installer has the file: Android may first ask to allow installs from Daftar. */
+export function updateHint(state: UpdateState, t: ReturnType<typeof useFmt>['t']) {
+  return state.status === 'available' && !state.error && state.opened ? t('upd.installHint') : null
 }
 
 /** Search box with its icon and one clear button (the browser's own clear button is hidden in CSS). */
