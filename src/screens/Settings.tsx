@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react'
 import { CURRENCIES, useFmt } from '../i18n'
-import { parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
-import { Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
+import { getState, isoDate, parseNum, replaceState, saveSettings, useStore, type Lang, type Theme } from '../store'
+import { ConfirmSheet, Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
 import { Picker } from '../Picker'
+import { backupJson, backupName, readBackup, type ReadBackup } from '../backup'
+import { shareFile, textToBase64 } from '../files'
+import { showToast } from '../toast'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../update'
 
 /** Keeps the typed text locally and stores the number only once it parses. */
@@ -75,6 +79,8 @@ export function Settings() {
         </Field>
       </section>
 
+      <BackupSection />
+
       <section className="group">
         <div className="version-row">
           <div className="version-text">
@@ -108,5 +114,77 @@ export function Settings() {
         </dl>
       </section>
     </>
+  )
+}
+
+/**
+ * Backup and restore: the whole notebook to one file and back. All data lives on the phone, so
+ * this is how it is kept safe or moved to another phone. Restoring replaces everything, asks
+ * first, and can be undone from the toast.
+ */
+function BackupSection() {
+  const f = useFmt()
+  const { t } = f
+  const picker = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState('')
+  // the backup waiting for a yes, kept apart from whether the sheet is open so its text stays put
+  const [pending, setPending] = useState<Extract<ReadBackup, { ok: true }> | null>(null)
+  const [asking, setAsking] = useState(false)
+
+  const save = async () => {
+    setError('')
+    try {
+      const json = backupJson(getState(), APP_VERSION)
+      await shareFile(backupName(isoDate(new Date())), textToBase64(json), 'application/json')
+    } catch (e) {
+      if (!/cancel|abort/i.test(String(e))) setError(t('data.saveFailed'))
+    }
+  }
+
+  const chosen = async (file: File | undefined) => {
+    setError('')
+    if (!file) return
+    let text: string
+    try { text = await file.text() } catch { return setError(t('data.readFailed')) }
+    const read = readBackup(text)
+    if (!read.ok) return setError(t(`data.${read.error}`))
+    setPending(read)
+    setAsking(true)
+  }
+
+  const restore = () => {
+    if (!pending) return
+    const before = replaceState(pending.data)
+    showToast(t('data.restored'), () => replaceState(before))
+  }
+
+  return (
+    <section className="group">
+      <h2 className="group-title">{t('data.title')}</h2>
+      <p className="field-hint">{t('data.hint')}</p>
+      <div className="backup-actions">
+        <button className="btn btn-secondary" onClick={() => void save()}>
+          <DownloadSimpleIcon size={18} aria-hidden />{t('data.save')}
+        </button>
+        <button className="btn btn-secondary" onClick={() => picker.current?.click()}>
+          <UploadSimpleIcon size={18} aria-hidden />{t('data.restore')}
+        </button>
+      </div>
+      {/* no accept filter: Android file pickers often report .json as a generic file and grey it out */}
+      <input
+        ref={picker} type="file" hidden
+        onChange={(e) => { void chosen(e.target.files?.[0]); e.target.value = '' }}
+      />
+      {error && <span className="field-error" role="alert">{error}</span>}
+      <ConfirmSheet
+        open={asking}
+        title={t('data.restore')}
+        message={pending ? `${t('data.restoreConfirm', { date: pending.savedAt ? f.date(isoDate(new Date(pending.savedAt))) : '?' })}\n${t('data.counts', { emps: pending.employees, entries: pending.entries })}` : ''}
+        confirmLabel={t('data.restore')}
+        danger
+        onConfirm={restore}
+        onClose={() => setAsking(false)}
+      />
+    </section>
   )
 }

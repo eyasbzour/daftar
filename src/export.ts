@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx'
 import { Capacitor } from '@capacitor/core'
-import { Filesystem, Directory } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
+import { shareFile } from './files'
 import { formatters, type Fmt } from './i18n'
 import { summarize, entryMinutes, type DayRow } from './pay'
 import { drawPages, pagesToPdf, type Section } from './pdf'
@@ -10,18 +10,6 @@ import type { Employee, State } from './store'
 export type Period = { from: string; to: string }
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-
-async function shareFile(name: string, base64: string, mime: string) {
-  if (Capacitor.isNativePlatform()) {
-    const { uri } = await Filesystem.writeFile({ path: name, data: base64, directory: Directory.Cache })
-    await Share.share({ title: name, files: [uri] })
-    return
-  }
-  const a = document.createElement('a')
-  a.href = `data:${mime};base64,${base64}`
-  a.download = name
-  a.click()
-}
 
 const sheetName = (name: string, used: Set<string>) => {
   const base = name.replace(/[[\]:*?/\\]/g, '').slice(0, 28) || 'Sheet'
@@ -39,13 +27,13 @@ const fileName = (emps: Employee[], p: Period, ext: string) =>
 const timesOf = (d: DayRow, f: Fmt) =>
   d.entries.map((x) => (x.hours != null ? f.hm(entryMinutes(x)) : x.end ? `${x.start}-${x.end}` : `${x.start} (${f.t('entry.open')})`)).join(f.listSep)
 
-/** One row per employee per day: the plain table any spreadsheet app reads. UTF-8 with a BOM so Excel shows Arabic. */
 /** A day's paid state in words: paid, not paid, or paid at an amount its pay has since moved from. */
 function paidLabel(d: DayRow, f: Fmt) {
   if (d.changed) return f.t('pay.changedFrom', { was: f.money(d.paidAmount) })
   return d.paid ? f.t('sum.paid') : f.t('pay.unpaid')
 }
 
+/** One row per employee per day: the plain table any spreadsheet app reads. UTF-8 with a BOM so Excel shows Arabic. */
 export async function exportCsv(emps: Employee[], state: State, p: Period) {
   const f = formatters(state.settings)
   const { t } = f

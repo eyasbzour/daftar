@@ -180,7 +180,7 @@ export function ConfirmSheet({ open, title, message, confirmLabel, danger, onCon
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       <div className="stack">
-        <p>{message}</p>
+        <p className="confirm-text">{message}</p>
         <div className="actions">
           <span className="spacer" />
           <button type="button" className="btn btn-ghost" onClick={onClose}>{t('common.cancel')}</button>

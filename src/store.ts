@@ -44,10 +44,13 @@ const defaults: State = {
   paid: [],
 }
 
+/** Fills in what older saves (or backups) lack: settings added since, the paid list. */
+const complete = (saved: Partial<State>): State => ({ ...defaults, ...saved, settings: { ...defaults.settings, ...saved.settings } })
+
 function load(): State {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (saved) return { ...defaults, ...saved, settings: { ...defaults.settings, ...saved.settings } }
+    if (saved) return complete(saved)
   } catch { /* corrupt storage falls back to defaults */ }
   return defaults
 }
@@ -66,6 +69,13 @@ export function useStore() {
 }
 
 export const getState = () => state
+
+/** Replaces the whole notebook (restoring a backup). Returns what was there, for Undo. */
+export function replaceState(next: Partial<State>): State {
+  const before = state
+  update(() => complete(next))
+  return before
+}
 
 /** Search by name, or by phone digits ignoring spaces and dashes. */
 export function matchesSearch(emp: Employee, query: string) {

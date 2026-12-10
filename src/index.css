@@ -503,6 +503,10 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .update-text .field-error { font-weight: 400; }
 .upd-progress { font-size: 14px; font-weight: 600; color: var(--accent-text); padding-inline: 8px; white-space: nowrap; }
 .version-row { display: flex; align-items: center; gap: 12px; }
+/* side by side when they fit, one above the other when the labels are long (Arabic, large text) */
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup-actions .btn { flex: 1 1 150px; gap: 8px; }
+.confirm-text { white-space: pre-line; } /* a question, then its details on their own line */
 .about { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .about > div { display: flex; justify-content: space-between; gap: 12px; }
 .about dt { color: var(--muted); }
