@@ -194,9 +194,14 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   scrollbar-width: none;
 }
 .segmented button {
-  flex: 1 0 auto;
+  /* four choices fit on one line down to a 360px phone */
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border-radius: calc(var(--r) - 3px);
   font-size: 14px;
   font-weight: 500;
@@ -257,7 +262,8 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .clock-row { flex-wrap: wrap; }
 .clock-row > .btn { min-width: 112px; min-height: 48px; }
 .clock-choice { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
-.clock-choice .btn { flex: 1; }
+.clock-choice .btn { flex: 1 1 auto; }
+.clock-sub .late { display: block; }
 
 .search { position: relative; display: block; }
 .search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
@@ -585,6 +591,11 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   .sheet { max-height: 96dvh; }
 }
 
+/* less motion, not none: nothing slides or scales, but things still fade in and out */
+@keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { transition-property: opacity, color, background-color, border-color, box-shadow !important; scroll-behavior: auto !important; }
+  .btn:active, .icon-btn:active, .cal-day:active, .day-paid:active svg { transform: none !important; }
+  .screen, .toast, .cal.from-next, .cal.from-prev { animation-name: fade !important; }
+  .row-trace { display: none !important; } /* the ring that runs round a new row: its colour flash stays */
 }

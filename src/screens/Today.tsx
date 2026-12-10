@@ -69,7 +69,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
           <span className="clock-name" dir="auto">{emp.name}</span>
           <span className="clock-sub num">
             {open ? t('clock.since', { time: f.time(open.start!) }) : worked ? t('clock.today', { h: f.hm(worked) }) : t('clock.idle')}
-            {late > LATE_GRACE && <> · <span className="late">{t('clock.late', { h: f.hm(late) })}</span></>}
+            {late > LATE_GRACE && <><span className="late">{t('clock.late', { h: f.hm(late) })}</span></>}
           </span>
         </div>
         {open && <span className="clock-timer num">{f.hm(worked)}</span>}
@@ -77,6 +77,9 @@ export function Today({ goSettings }: { goSettings: () => void }) {
           <button className={`btn ${open ? 'btn-ink' : 'btn-primary'}`} onClick={() => (open ? doClockOut(emp, open) : onClockIn())}>
             {open ? t('clock.out') : t('clock.in')}
           </button>
+        )}
+        {choosing === emp.id && (
+          <button className="icon-btn" aria-label={t('common.cancel')} onClick={() => setChoosing(null)}><XIcon size={18} /></button>
         )}
         {choosing === emp.id && last && (
           <div className="clock-choice">
@@ -86,7 +89,6 @@ export function Today({ goSettings }: { goSettings: () => void }) {
             <button className="btn btn-primary btn-small" onClick={() => { doClockIn(emp); setChoosing(null) }}>
               {t('clock.newShift')}
             </button>
-            <button className="icon-btn" aria-label={t('common.cancel')} onClick={() => setChoosing(null)}><XIcon size={18} /></button>
           </div>
         )}
       </li>

@@ -19,8 +19,8 @@ const en = {
   'clock.late': '{h} late',
   'clock.idle': 'Not clocked in',
   'clock.today': '{h} today',
-  'clock.resume': 'Resume from {time}',
-  'clock.newShift': 'New shift now',
+  'clock.resume': 'Resume {time} shift',
+  'clock.newShift': 'New shift',
 
   'cal.all': 'All employees',
   'cal.allPaid': 'Everyone paid',
@@ -247,8 +247,8 @@ const ar: Record<Key, string> = {
   'clock.late': 'متأخر {h}',
   'clock.idle': 'لم يسجّل دخولًا',
   'clock.today': '{h} اليوم',
-  'clock.resume': 'استئناف من {time}',
-  'clock.newShift': 'دوام جديد الآن',
+  'clock.resume': 'استئناف دوام {time}',
+  'clock.newShift': 'دوام جديد',
 
   'cal.all': 'كل الموظفين',
   'cal.allPaid': 'دُفع للجميع',
