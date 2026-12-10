@@ -163,6 +163,9 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .picker svg { color: var(--muted); flex: none; }
 .picker:focus-visible { border-color: var(--accent); }
 .picker-filter { background: var(--surface-2); border-color: transparent; font-weight: 500; }
+/* a sort choice in a list's header line: just its text and a caret, no field around it */
+.picker.picker-sort { width: auto; min-height: 36px; padding: 0 4px; gap: 4px; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--muted); }
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 -10px; font-size: 13px; color: var(--muted); padding-inline-start: 2px; }
 .picker-search { padding-bottom: 10px; }
 .picker-list { display: flex; flex-direction: column; }
 .picker-list button {
@@ -245,7 +248,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .clock-row.is-in { background: var(--accent-soft); }
 .clock-who { flex: 1; min-width: 0; display: grid; }
 /* a name is what you must read here: wrap to two lines before cutting */
-.clock-name, .emp-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.clock-name, .emp-name { justify-self: start; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* a Latin name in Arabic still lines up on the right */
 .clock-name { font-weight: 600; font-size: 17px; }
 .clock-sub { font-size: 13px; color: var(--muted); }
 .is-in .clock-sub { color: var(--accent-text); }

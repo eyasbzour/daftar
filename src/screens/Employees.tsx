@@ -4,7 +4,8 @@ import { useFmt } from '../i18n'
 import { rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
 import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Segmented, Sheet, useNow, usePeriod } from '../ui'
+import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
+import { Picker } from '../Picker'
 import { DaySheet } from './Day'
 import { showToast } from '../toast'
 
@@ -75,10 +76,13 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
       ) : (
         <>
           <div className="sticky-search"><SearchField value={q} onChange={setQ} placeholder={t('emp.search')} /></div>
-          {/* with a few people, an order to read them in; it stays as chosen */}
-          {employees.length >= 3 && (
-            <Segmented<EmpSort> value={sort} onChange={(empSort) => saveSettings({ empSort })} label={t('emp.sort')}
-              options={[['name', t('emp.sortName')], ['pay', t('emp.sortPay')], ['recent', t('emp.sortRecent')]]} />
+          {/* with a few people, a quiet line over the list: how many, and a sort that stays as chosen */}
+          {employees.length >= 3 && shown.length > 0 && (
+            <div className="list-head">
+              <span>{shown.length === 1 ? t('emp.count1') : t('emp.count', { n: shown.length })}</span>
+              <Picker className="picker-sort" value={sort} onChange={(v) => saveSettings({ empSort: v as EmpSort })} title={t('emp.sort')}
+                options={[{ value: 'name', label: t('emp.sortName') }, { value: 'pay', label: t('emp.sortPay') }, { value: 'recent', label: t('emp.sortRecent') }]} />
+            </div>
           )}
           {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q })}</p>}
           {shown.length > 0 && <ul className="list">
