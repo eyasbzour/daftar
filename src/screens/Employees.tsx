@@ -239,7 +239,7 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); submit() }}>
       <Field label={t('emp.name')} error={error}>
-        <input value={name} autoFocus={!emp} onChange={(e) => { setName(e.target.value); setError('') }} />
+        <input value={name} data-autofocus={emp ? undefined : ''} onChange={(e) => { setName(e.target.value); setError('') }} />
       </Field>
       <Field label={t('emp.phone')} hint={t('emp.optional')}>
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />

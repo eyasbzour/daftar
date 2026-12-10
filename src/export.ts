@@ -62,7 +62,7 @@ export async function exportExcel(emps: Employee[], state: State, p: Period) {
       [t('x.date'), t('x.times'), t('sum.hours'), t('sum.regular'), t('sum.overtime'), `${t('sum.pay')} (${s.currency})`],
       ...r.days.map((d) => [
         d.date,
-        d.entries.map((x) => (x.hours != null ? `${x.hours}${t('unit.h')}` : `${x.start}-${x.end ?? '?'}`)).join(', '),
+        d.entries.map((x) => (x.hours != null ? `${x.hours}${t('unit.h')}` : x.end ? `${x.start}-${x.end}` : `${x.start} (${t('entry.open')})`)).join(', '),
         h(d.minutes), h(d.regular), h(d.overtime), d.pay,
       ]),
       [t('sum.total'), '', h(r.minutes), h(r.regular), h(r.overtime), r.pay],
@@ -89,7 +89,7 @@ export async function shareText(emps: Employee[], state: State, p: Period) {
     lines.push(`  ${t('sum.hours')}: ${f.hm(r.minutes)}  ${t('sum.overtime')}: ${f.hm(r.overtime)}`)
     if (emps.length === 1) {
       for (const d of r.days) {
-        const times = d.entries.map((x) => (x.hours != null ? f.hm(entryMinutes(x)) : `${x.start}-${x.end ?? '?'}`)).join(', ')
+        const times = d.entries.map((x) => (x.hours != null ? f.hm(entryMinutes(x)) : x.end ? `${x.start}-${x.end}` : `${x.start} (${t('entry.open')})`)).join(', ')
         lines.push(`  ${f.day(d.date)}: ${times} = ${f.hm(d.minutes)}`)
       }
     }

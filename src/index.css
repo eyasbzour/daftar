@@ -303,6 +303,7 @@ select.filter { background-color: var(--surface-2); border-color: transparent; f
 .sheet::backdrop { background: oklch(0.15 0.01 150 / 0.45); animation: fade 200ms var(--ease); }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
+.sheet-body:focus { box-shadow: none; }
 .sheet-body { padding: 8px 16px calc(var(--safe-bottom) + 20px); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
 .sheet-head h2 { font-size: 18px; font-weight: 700; }

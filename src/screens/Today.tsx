@@ -32,7 +32,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         </div>
       </header>
 
-      {settings.rate === 0 && people.length > 0 && (
+      {settings.rate === 0 && people.some((e) => e.rate == null) && (
         <div className="notice">
           <span>{t('rate.missing')}</span>
           <button className="btn btn-small" onClick={goSettings}>{t('rate.fix')}</button>

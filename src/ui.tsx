@@ -13,7 +13,13 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const { t } = useFmt()
   useEffect(() => {
     const d = ref.current!
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) {
+      d.showModal()
+      // showModal focuses the first focusable element, the close button, where a stray Space
+      // would close the sheet. Focus the marked field instead, or the sheet itself.
+      const target = d.querySelector<HTMLElement>('[data-autofocus]') ?? d.querySelector<HTMLElement>('.sheet-body')
+      target?.focus()
+    }
     if (!open && d.open) d.close()
     if (!open) return
     backStack.push(onClose)
@@ -24,7 +30,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   }, [open, onClose])
   return (
     <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
-      <div className="sheet-body">
+      <div className="sheet-body" tabIndex={-1}>
         <header className="sheet-head">
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}><XIcon size={20} /></button>
