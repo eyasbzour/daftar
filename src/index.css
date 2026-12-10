@@ -221,6 +221,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   line-height: 20px;
 }
 .live { color: var(--accent-text); font-weight: 600; }
+.late { color: var(--danger); font-weight: 600; white-space: nowrap; }
 
 .notice {
   display: flex;

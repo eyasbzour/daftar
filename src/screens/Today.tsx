@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
-import { entryMinutes, isLive } from '../pay'
+import { entryMinutes, isLive, toMin } from '../pay'
 import { clockIn, clockOut, clockOutAll, isoDate, matchesSearch, openEntry, restoreEntries, resumeEntry, sortByName, unaddEntry, useStore, type Employee, type Entry } from '../store'
 import { showToast } from '../toast'
 import { Empty, SearchField, useNow } from '../ui'
 import { EmployeeForm } from './Employees'
+
+/** Minutes after work starts before a clock-in counts as late. */
+const LATE_GRACE = 5
 
 /** Above this many people Today gets a search box. */
 const SEARCH_FROM = 8
@@ -56,6 +59,9 @@ export function Today({ goSettings }: { goSettings: () => void }) {
     const last = entries
       .filter((e) => e.empId === emp.id && e.date === today && e.start && e.end)
       .sort((a, b) => b.start!.localeCompare(a.start!))[0]
+    // came in later than work starts (Settings), on their first shift of the day; a few minutes are no news
+    const first = entries.filter((e) => e.empId === emp.id && e.date === today && e.start).sort((a, b) => a.start!.localeCompare(b.start!))[0]
+    const late = open && open === first ? toMin(open.start!) - toMin(settings.dayStart) : 0
     const onClockIn = () => (last ? setChoosing(emp.id) : doClockIn(emp))
     return (
       <li key={emp.id} className={`clock-row${open ? ' is-in' : ''}`}>
@@ -63,6 +69,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
           <span className="clock-name" dir="auto">{emp.name}</span>
           <span className="clock-sub num">
             {open ? t('clock.since', { time: f.time(open.start!) }) : worked ? t('clock.today', { h: f.hm(worked) }) : t('clock.idle')}
+            {late > LATE_GRACE && <> · <span className="late">{t('clock.late', { h: f.hm(late) })}</span></>}
           </span>
         </div>
         {open && <span className="clock-timer num">{f.hm(worked)}</span>}
