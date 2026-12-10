@@ -18,6 +18,7 @@
   --focus: 0 0 0 3px light-dark(oklch(0.52 0.13 152 / 0.35), oklch(0.74 0.15 152 / 0.45));
 
   --r: 10px;      /* controls, rows */
+  --r-s: 6px;     /* badges and small boxes inside a row */
   --r-sheet: 20px;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);           /* strong ease-out for UI */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);    /* sheets */
@@ -72,13 +73,11 @@ a { color: var(--accent-text); }
   padding: calc(var(--safe-top) + var(--screen-pad)) 16px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  animation: enter 180ms var(--ease);
+  gap: 16px; /* no entrance: switching tabs happens all day, and should feel instant */
 }
 /* Children keep their own height and the screen scrolls. Without this a long list shrinks to fit
    (it has overflow: hidden), and the rows below the fold are cut off with nothing to scroll. */
 .screen > * { flex: none; }
-@keyframes enter { from { opacity: 0; transform: translateY(4px); } }
 
 .tabs {
   display: grid;
@@ -162,7 +161,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .picker > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker svg { color: var(--muted); flex: none; }
 .picker:focus-visible { border-color: var(--accent); }
-.picker-filter { background: var(--surface-2); border-color: transparent; font-weight: 500; }
+.picker-filter { background: var(--surface-2); border-color: transparent; }
 /* a sort choice in a list's header line: just its text and a caret, no field around it */
 .picker.picker-sort { width: auto; min-height: 36px; padding: 0 4px; gap: 4px; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--muted); }
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 -10px; font-size: 13px; color: var(--muted); padding-inline-start: 2px; }
@@ -208,7 +207,6 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   text-overflow: ellipsis;
   border-radius: calc(var(--r) - 3px);
   font-size: 14px;
-  font-weight: 500;
   color: var(--muted);
   transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
@@ -222,7 +220,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   display: inline-block;
   margin-inline-start: 6px;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   background: var(--accent-soft);
   color: var(--accent-text);
   font-size: 12px;
@@ -345,8 +343,8 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 /* paid, but the day's pay changed afterwards: the check asks to be settled again */
 .day-paid.is-changed { color: var(--danger); }
 .day-paid:disabled { opacity: 0.45; }
-.paid-changed { font-size: 12px; font-weight: 500; color: var(--danger); white-space: nowrap; }
-.day-date { min-width: 88px; flex: none; font-weight: 500; font-size: 14px; white-space: nowrap; }
+.paid-changed { font-size: 12px; font-weight: 600; color: var(--danger); white-space: nowrap; }
+.day-date { min-width: 88px; flex: none; font-size: 14px; white-space: nowrap; }
 .day-times { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .day-figs { display: grid; justify-items: end; font-weight: 600; font-size: 15px; }
 .ot { font-size: 12px; color: var(--accent-text); }
@@ -407,7 +405,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 @keyframes cal-in-prev { from { opacity: 0.3; transform: translateX(-16px); } }
 [dir="rtl"] .cal.from-next { animation-name: cal-in-prev; }
 [dir="rtl"] .cal.from-prev { animation-name: cal-in-next; }
-.cal-num { font-size: 15px; font-weight: 500; }
+.cal-num { font-size: 15px; }
 .cal-hours { font-size: 11px; font-weight: 600; color: var(--muted); min-height: 1.2em; }
 .cal-day.has-time { background: var(--surface-2); }
 .cal-day.has-time .cal-hours { color: var(--text); }
@@ -558,7 +556,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .conflict { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); }
 .conflict-title { font-weight: 600; font-size: 14px; }
 .conflict-sides { display: grid; gap: 4px; }
-.conflict-sides > div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; }
+.conflict-sides > div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; padding: 6px 8px; border-radius: var(--r-s); border: 1px solid transparent; }
 .conflict-sides > div.is-chosen { border-color: var(--accent); background: color-mix(in oklch, var(--accent-soft) 40%, transparent); }
 .conflict-sides dt { font-size: 12px; color: var(--muted); padding-top: 1px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .conflict-sides dt .tag { margin: 0; font-size: 11px; line-height: 18px; }
@@ -600,6 +598,6 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color, box-shadow !important; scroll-behavior: auto !important; }
   .btn:active, .icon-btn:active, .cal-day:active, .day-paid:active svg { transform: none !important; }
-  .screen, .toast, .cal.from-next, .cal.from-prev { animation-name: fade !important; }
+  .toast, .cal.from-next, .cal.from-prev { animation-name: fade !important; }
   .row-trace { display: none !important; } /* the ring that runs round a new row: its colour flash stays */
 }
