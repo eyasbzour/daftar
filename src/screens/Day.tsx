@@ -25,6 +25,8 @@ function DayBody({ date, empId }: { date: string; empId?: string }) {
   }
 
   const dayEntries = entries.filter((e) => e.date === date && (!empId || e.empId === empId))
+  // one entry per employee per day from here: only people without an entry can be added
+  const canAdd = employees.some((e) => (!empId || e.id === empId) && !entries.some((x) => x.empId === e.id && x.date === date))
   const groups = sortByName(employees, f.locale)
     .map((emp) => ({ emp, list: dayEntries.filter((e) => e.empId === emp.id).sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')) }))
     .filter((g) => g.list.length)
@@ -52,7 +54,7 @@ function DayBody({ date, empId }: { date: string; empId?: string }) {
           </section>
         )
       })}
-      {employees.length > 0 && (
+      {canAdd && (
         <button className="btn btn-secondary" onClick={() => setEditing('new')}><PlusIcon size={18} />{t('day.add')}</button>
       )}
     </div>
@@ -62,7 +64,9 @@ function DayBody({ date, empId }: { date: string; empId?: string }) {
 function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string; empId?: string; onDone: () => void }) {
   const { employees, entries } = useStore()
   const { t, locale } = useFmt()
-  const people = sortByName(employees, locale)
+  // employees who already have an entry on this day (other than the one being edited)
+  const taken = new Set(entries.filter((x) => x.date === date && x.id !== entry?.id).map((x) => x.empId))
+  const people = sortByName(employees, locale).filter((e) => !taken.has(e.id) || e.id === entry?.empId)
   const [emp, setEmp] = useState(entry?.empId ?? empId ?? people[0]?.id ?? '')
   const [mode, setMode] = useState<'times' | 'hours'>(entry?.hours != null ? 'hours' : 'times')
   const [start, setStart] = useState(entry?.start ?? '')
@@ -73,6 +77,7 @@ function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string
   const isToday = date === isoDate(new Date())
 
   const save = () => {
+    if (taken.has(emp) && emp !== entry?.empId) return setError(t('entry.duplicate'))
     if (mode === 'times') {
       if (!start) return setError(t('entry.invalid'))
       if (end && end === start) return setEndError(t('entry.sameTime'))

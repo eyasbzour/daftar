@@ -16,7 +16,14 @@ Pay is worked out one day at a time. Hours up to the length of the working day a
 
 ## Build
 
-You need Node 20 or later, JDK 21, and the Android SDK with platform 37. The `apk` script calls `gradlew.bat`, so it runs on Windows; on macOS or Linux run `./gradlew assembleDebug` inside `android/` instead.
+You need Node 20 or later, JDK 21, and the Android SDK with platform 37. Point `JAVA_HOME` at the JDK and `ANDROID_HOME` at the SDK, either in your environment or in the terminal before you build:
+
+```
+set JAVA_HOME=%USERPROFILE%\android-tools\jdk
+set ANDROID_HOME=%USERPROFILE%\android-tools\sdk
+```
+
+Then:
 
 ```
 npm install
@@ -24,13 +31,27 @@ npm test
 npm run apk
 ```
 
-The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to a phone and install it (you'll need to allow installs from unknown sources).
+`npm run apk` writes the signed APK to `release/daftar-<version>.apk` (it needs the signing key described below). Copy it to a phone and install it; Android will ask you to allow installs from that source. Without the key you can still build a debug APK with `gradlew assembleDebug` inside `android/`, but a debug build can't update or be updated by a release build.
 
 To work on the UI in a browser:
 
 ```
 npm run dev
 ```
+
+## Releases and in-app updates
+
+The app looks for a newer release on GitHub when it starts, when it returns to the foreground after more than six hours, and when you tap Check for updates in Settings. If the latest release on eyasbzour/daftar has a higher version and an APK attached, a banner appears. Tapping Update downloads the APK and opens the Android installer, which asks the first time for permission to let Daftar install apps. Data on the phone survives updates.
+
+To publish a new version:
+
+1. Change `version` in `package.json`, for example from `1.0.0` to `1.1.0`. Gradle and the app both read the version from there.
+2. Commit your changes.
+3. Run `npm run release`. It builds the signed APK, pushes, and creates the GitHub release `v1.1.0` with the APK attached.
+
+### Signing key
+
+Release APKs are signed with the key in `~/.daftar/daftar-release.jks`, and its passwords are in `~/.daftar/keystore.properties`. Neither file is in the repo. Every release must be signed with this same key, because Android refuses an update signed with a different one. If the key is lost, phones have to uninstall the app, losing their data, before they can get new versions. Keep a backup of both files somewhere safe. To keep the properties file somewhere else, set `DAFTAR_KEYSTORE` to its path.
 
 ## Stack
 

@@ -122,6 +122,11 @@ export function clockIn(empId: string) {
   saveEntry({ empId, date: isoDate(now), start: nowHM(now) })
 }
 
+/** Continue a shift that was clocked out: the entry is open again from its original start. */
+export function resumeEntry(entry: Entry) {
+  saveEntry({ ...entry, end: undefined })
+}
+
 /** Clocking out in the same minute as clocking in is treated as a mis-tap: the empty entry is dropped. */
 export function clockOut(entry: Entry) {
   const end = nowHM()

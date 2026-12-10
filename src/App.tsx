@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
-import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
 import { translator, useFmt, type Key } from './i18n'
 import { useStore } from './store'
-import { backStack } from './ui'
+import { backStack, UpdateAction, updateError } from './ui'
+import { checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './update'
 import { Today } from './screens/Today'
 import { Calendar } from './screens/Calendar'
 import { Employees } from './screens/Employees'
@@ -49,9 +50,18 @@ export default function App() {
     return () => void sub.then((s) => s.remove())
   }, [])
 
+  // update check on launch, and again when the app returns to the foreground after a while
+  useEffect(() => {
+    void checkForUpdate({ quiet: true })
+    if (!Capacitor.isNativePlatform()) return
+    const sub = CapApp.addListener('resume', checkIfStale)
+    return () => void sub.then((s) => s.remove())
+  }, [])
+
   return (
     <div className="app">
       <main className="screen" key={tab}>
+        <UpdateBanner />
         {tab === 'today' && <Today goSettings={() => setTab('settings')} />}
         {tab === 'calendar' && <Calendar />}
         {tab === 'employees' && <Employees openId={empId} setOpenId={setEmpId} />}
@@ -70,6 +80,25 @@ export default function App() {
           </button>
         ))}
       </nav>
+    </div>
+  )
+}
+
+function UpdateBanner() {
+  const state = useUpdate()
+  const { t } = useFmt()
+  if ((state.status !== 'available' && state.status !== 'downloading') || isDismissed()) return null
+  const error = updateError(state, t)
+  return (
+    <div className="update-banner" role="status">
+      <div className="update-text">
+        <span>{t('upd.available', { v: state.version })}</span>
+        {error && <span className="field-error">{error}</span>}
+      </div>
+      <UpdateAction state={state} />
+      {state.status === 'available' && (
+        <button className="icon-btn" aria-label={t('common.close')} onClick={dismissUpdate}><XIcon size={18} /></button>
+      )}
     </div>
   )
 }

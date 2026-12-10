@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { PlusIcon } from '@phosphor-icons/react'
+import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { entryMinutes, toMin } from '../pay'
-import { clockIn, clockOut, isoDate, openEntry, parseDate, sortByName, useStore, type Entry } from '../store'
+import { clockIn, clockOut, isoDate, openEntry, parseDate, resumeEntry, sortByName, useStore, type Entry } from '../store'
 import { Empty, useNow } from '../ui'
 import { EmployeeForm } from './Employees'
 
@@ -17,6 +17,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
   const now = useNow(20_000)
   const today = isoDate(now)
   const [adding, setAdding] = useState(false)
+  const [choosing, setChoosing] = useState<string | null>(null)
 
   const people = sortByName(employees, f.locale)
   const onShift = people.filter((e) => openEntry(entries, e.id)).length
@@ -50,6 +51,11 @@ export function Today({ goSettings }: { goSettings: () => void }) {
             const open = openEntry(entries, emp.id)
             const done = entries.filter((e) => e.empId === emp.id && e.date === today && e !== open).reduce((n, e) => n + entryMinutes(e), 0)
             const worked = done + (open ? liveMinutes(open, now) : 0)
+            // the latest timed shift already clocked out today, which "Resume" reopens
+            const last = entries
+              .filter((e) => e.empId === emp.id && e.date === today && e.start && e.end)
+              .sort((a, b) => b.start!.localeCompare(a.start!))[0]
+            const onClockIn = () => (last ? setChoosing(emp.id) : clockIn(emp.id))
             return (
               <li key={emp.id} className={`clock-row${open ? ' is-in' : ''}`}>
                 <div className="clock-who">
@@ -59,9 +65,22 @@ export function Today({ goSettings }: { goSettings: () => void }) {
                   </span>
                 </div>
                 {open && <span className="clock-timer num">{f.hm(worked)}</span>}
-                <button className={`btn ${open ? 'btn-ink' : 'btn-primary'}`} onClick={() => (open ? clockOut(open) : clockIn(emp.id))}>
-                  {open ? t('clock.out') : t('clock.in')}
-                </button>
+                {choosing !== emp.id && (
+                  <button className={`btn ${open ? 'btn-ink' : 'btn-primary'}`} onClick={() => (open ? clockOut(open) : onClockIn())}>
+                    {open ? t('clock.out') : t('clock.in')}
+                  </button>
+                )}
+                {choosing === emp.id && last && (
+                  <div className="clock-choice">
+                    <button className="btn btn-secondary btn-small" onClick={() => { resumeEntry(last); setChoosing(null) }}>
+                      {t('clock.resume', { time: last.start! })}
+                    </button>
+                    <button className="btn btn-primary btn-small" onClick={() => { clockIn(emp.id); setChoosing(null) }}>
+                      {t('clock.newShift')}
+                    </button>
+                    <button className="icon-btn" aria-label={t('common.cancel')} onClick={() => setChoosing(null)}><XIcon size={18} /></button>
+                  </div>
+                )}
               </li>
             )
           })}

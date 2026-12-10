@@ -3,6 +3,7 @@ import { XIcon } from '@phosphor-icons/react'
 import { useFmt } from './i18n'
 import { isoDate, useStore } from './store'
 import type { Period } from './export'
+import { installUpdate, type UpdateState } from './update'
 
 /* Android back button: open sheets register a closer here; App pops the newest first. */
 export const backStack: (() => void)[] = []
@@ -117,4 +118,24 @@ export function useNow(ms: number) {
     return () => clearInterval(id)
   }, [ms])
   return now
+}
+
+/** Update button for an available release; turns into a progress readout while downloading. */
+export function UpdateAction({ state }: { state: UpdateState }) {
+  const { t } = useFmt()
+  if (state.status === 'downloading') {
+    const pct = Math.round(state.progress * 100)
+    return (
+      <span className="upd-progress num" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        {t('upd.downloading', { p: pct })}
+      </span>
+    )
+  }
+  if (state.status !== 'available') return null
+  return <button className="btn btn-primary btn-small" onClick={() => void installUpdate()}>{t('upd.install')}</button>
+}
+
+export function updateError(state: UpdateState, t: ReturnType<typeof useFmt>['t']) {
+  if (state.status !== 'available' || !state.error) return null
+  return state.error === 'download' ? t('upd.downloadFailed') : t('upd.installFailed')
 }

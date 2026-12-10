@@ -213,7 +213,10 @@ select.filter { background-color: var(--surface-2); border-color: transparent; f
 .clock-sub { font-size: 13px; color: var(--muted); }
 .is-in .clock-sub { color: var(--accent-text); }
 .clock-timer { font-weight: 700; font-size: 17px; color: var(--accent-text); }
-.clock-row .btn { min-width: 112px; min-height: 48px; }
+.clock-row { flex-wrap: wrap; }
+.clock-row > .btn { min-width: 112px; min-height: 48px; }
+.clock-choice { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
+.clock-choice .btn { flex: 1; }
 
 .search { position: relative; display: block; }
 .search svg { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
@@ -304,6 +307,26 @@ select.filter { background-color: var(--surface-2); border-color: transparent; f
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
 .sheet-head h2 { font-size: 18px; font-weight: 700; }
 .sheet-body::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 4px; }
+
+/* ---------- updates ---------- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--r);
+  background: var(--accent-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.update-text, .version-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.update-text .field-error { font-weight: 400; }
+.upd-progress { font-size: 14px; font-weight: 600; color: var(--accent-text); padding-inline: 8px; white-space: nowrap; }
+.version-row { display: flex; align-items: center; gap: 12px; }
+.about { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.about > div { display: flex; justify-content: space-between; gap: 12px; }
+.about dt { color: var(--muted); }
+.about a { font-weight: 600; text-decoration: none; }
 
 @media (min-width: 640px) {
   .screen { max-width: 640px; width: 100%; margin: 0 auto; }

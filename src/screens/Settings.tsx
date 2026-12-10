@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { CURRENCIES, useFmt } from '../i18n'
 import { parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
-import { Field, Segmented } from '../ui'
+import { Field, Segmented, UpdateAction, updateError } from '../ui'
+import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../update'
 
 /** Keeps the typed text locally and stores the number only once it parses. */
 function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix }: { value: number; onCommit: (n: number) => void; min?: number; max?: number; suffix?: string }) {
@@ -29,6 +30,7 @@ function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix }: { val
 
 export function Settings() {
   const { settings } = useStore()
+  const update = useUpdate()
   const f = useFmt()
   const { t } = f
   const weekday = new Intl.DateTimeFormat(f.locale, { weekday: 'long' })
@@ -69,6 +71,38 @@ export function Settings() {
             {[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{dayName(d)}</option>)}
           </select>
         </Field>
+      </section>
+
+      <section className="group">
+        <div className="version-row">
+          <div className="version-text">
+            <span className="field-label">{t('upd.version')} <span className="num">{APP_VERSION}</span></span>
+            <span className="field-hint" aria-live="polite">
+              {update.status === 'checking' && t('upd.checking')}
+              {update.status === 'latest' && t('upd.latest')}
+              {update.status === 'checkFailed' && <span className="field-error">{t('upd.checkFailed')}</span>}
+              {(update.status === 'available' || update.status === 'downloading') && t('upd.available', { v: update.version })}
+            </span>
+            {updateError(update, t) && <span className="field-error">{updateError(update, t)}</span>}
+          </div>
+          {update.status === 'available' || update.status === 'downloading'
+            ? <UpdateAction state={update} />
+            : (
+              <button className="btn btn-secondary btn-small" disabled={update.status === 'checking'} onClick={() => void checkForUpdate()}>
+                {t('upd.check')}
+              </button>
+            )}
+        </div>
+        <dl className="about">
+          <div>
+            <dt>{t('about.developedBy')}</dt>
+            <dd><a href={DEVELOPER_URL} target="_blank" rel="noreferrer">{DEVELOPER_HANDLE}</a></dd>
+          </div>
+          <div>
+            <dt>{t('about.contact')}</dt>
+            <dd><a className="ltr num" href={`tel:${DEVELOPER_PHONE}`}>{DEVELOPER_PHONE.replace(/^(\+\d{3})(\d{2})(\d{3})(\d{4})$/, '$1 $2 $3 $4')}</a></dd>
+          </div>
+        </dl>
       </section>
     </>
   )

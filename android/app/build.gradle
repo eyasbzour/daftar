@@ -7,14 +7,26 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// The version lives in package.json only. versionCode must grow with every release or
+// Android refuses the update, so it is derived as major*10000 + minor*100 + patch
+// (minor and patch stay below 100).
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def (vMajor, vMinor, vPatch) = appVersion.tokenize('.').collect { it.toInteger() }
+
+// Release signing key: kept outside the repo. Every release must be signed with the same
+// key, otherwise installed copies cannot update. DAFTAR_KEYSTORE overrides the location.
+def keystorePropsFile = file(System.getenv('DAFTAR_KEYSTORE') ?: "${System.getProperty('user.home')}/.daftar/keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+
 android {
     namespace = "app.daftar.timecard"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "app.daftar.timecard"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode vMajor * 10000 + vMinor * 100 + vPatch
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +34,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystoreProps['storeFile']) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -42,6 +65,13 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// Fail only when a release is actually being built, so debug builds work without the key.
+gradle.taskGraph.whenReady { graph ->
+    if (!keystoreProps['storeFile'] && graph.allTasks.any { it.project == project && it.name.contains('Release') }) {
+        throw new GradleException("Release signing key not found at ${keystorePropsFile}. See README.")
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')

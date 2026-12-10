@@ -244,8 +244,8 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
       <Field label={t('emp.phone')} hint={t('emp.optional')}>
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       </Field>
-      <Field label={t('emp.rate')} error={rateError} hint={t('emp.rateHint', { rate: f.money(settings.rate) })}>
-        <input type="text" inputMode="decimal" value={rate} placeholder={String(settings.rate)} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} />
+      <Field label={t('emp.rate')} error={rateError} hint={settings.rate > 0 ? t('emp.rateHint', { rate: f.money(settings.rate) }) : t('emp.rateHintUnset')}>
+        <input type="text" inputMode="decimal" value={rate} placeholder={settings.rate > 0 ? String(settings.rate) : undefined} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} />
       </Field>
       <div className="actions">
         {emp && <button type="button" className="btn btn-danger" onClick={remove}>{t('emp.delete')}</button>}
