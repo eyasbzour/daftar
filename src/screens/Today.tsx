@@ -46,7 +46,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
     return (
       <li key={emp.id} className={`clock-row${open ? ' is-in' : ''}`}>
         <div className="clock-who">
-          <span className="clock-name">{emp.name}</span>
+          <span className="clock-name" dir="auto">{emp.name}</span>
           <span className="clock-sub num">
             {open ? t('clock.since', { time: open.start! }) : worked ? t('clock.today', { h: f.hm(worked) }) : t('clock.idle')}
           </span>

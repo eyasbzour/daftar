@@ -43,7 +43,7 @@ export function Picker({ value, options, onChange, title, searchable, filter, se
   return (
     <>
       <button type="button" className={`picker ${className}`} aria-haspopup="dialog" onClick={() => { setQ(''); setOpen(true) }}>
-        <span>{selected?.label ?? ''}</span>
+        <span dir="auto">{selected?.label ?? ''}</span>
         <CaretDownIcon size={18} aria-hidden />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title} toolbar={toolbar}>
@@ -51,7 +51,7 @@ export function Picker({ value, options, onChange, title, searchable, filter, se
           {shown.map((o) => (
             <li key={o.value}>
               <button type="button" role="option" aria-selected={o.value === value} onClick={() => pick(o.value)}>
-                <span>{o.label}</span>
+                <span dir="auto">{o.label}</span>
                 {o.value === value && <CheckIcon size={20} weight="bold" />}
               </button>
             </li>

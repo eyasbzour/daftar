@@ -9,7 +9,6 @@
        #round       circle (legacy round launcher icon)
        #background  full-bleed page, no word (adaptive icon background layer)
        #foreground  word only, inside the adaptive icon safe zone
-       #splash      page with the word, any aspect ratio (pre-Android-12 splash)
        #wordmark    the word alone filling the frame, no shadow (in-app mask, tinted by CSS)
      The word is drawn on a canvas and centred on its measured ink (letters and harakat), not on
      the font's line box, which carries extra room for marks and would sit it off-centre. */
@@ -36,7 +35,6 @@
   /* launchers crop the adaptive layers to the middle 72 of 108 units (16.7% each side), so the rule moves in */
   body.background .page::after { right: 26%; }
   body.foreground .page { display: none; }
-  body.splash .page::after { display: none; }
   body.wordmark .page { display: none; }
 </style></head>
 <body>
@@ -53,7 +51,7 @@
     document.body.className = mode
 
     // ink width as a share of the shorter side
-    const WIDTH = { icon: 0.6, round: 0.56, foreground: 0.44, splash: 0.34 }
+    const WIDTH = { icon: 0.6, round: 0.56, foreground: 0.44 }
     // adaptive icons keep a 66-unit circle of 108 always visible: radius 0.305 of the side
     const SAFE_RADIUS = 0.29
 

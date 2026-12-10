@@ -51,6 +51,8 @@ a { color: var(--accent-text); }
 :focus-visible { outline: none; box-shadow: var(--focus); }
 
 .num { font-variant-numeric: tabular-nums; }
+/* user-entered names flow in their own script's direction but align with the layout around them */
+[dir="auto"] { text-align: match-parent; }
 .ltr { direction: ltr; unicode-bidi: isolate; }
 .muted { color: var(--muted); }
 .pad { padding: 8px 4px; }
@@ -233,7 +235,9 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .clock-row { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; transition: background-color 200ms var(--ease); }
 .clock-row.is-in { background: var(--accent-soft); }
 .clock-who { flex: 1; min-width: 0; display: grid; }
-.clock-name { font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a name is what you must read here: wrap to two lines before cutting */
+.clock-name, .emp-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.clock-name { font-weight: 600; font-size: 17px; }
 .clock-sub { font-size: 13px; color: var(--muted); }
 .is-in .clock-sub { color: var(--accent-text); }
 .clock-timer { font-weight: 700; font-size: 17px; color: var(--accent-text); }
@@ -256,7 +260,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .emp-row, .day-row, .entry-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 12px 14px; min-height: 60px; }
 .emp-row:active, .day-row:active, .entry-row:active { background: var(--surface-2); }
 .emp-main { flex: 1; min-width: 0; display: grid; }
-.emp-name { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emp-name { font-weight: 600; font-size: 16px; }
 .emp-sub { font-size: 13px; color: var(--muted); }
 .emp-figs { display: grid; justify-items: end; font-weight: 600; }
 .emp-figs .muted { font-size: 12px; font-weight: 400; }

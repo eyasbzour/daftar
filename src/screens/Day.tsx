@@ -46,7 +46,7 @@ function DayBody({ date, empId }: { date: string; empId?: string }) {
         return (
           <section key={emp.id} className="day-group">
             <div className="day-group-head">
-              <span>{emp.name}</span>
+              <span dir="auto">{emp.name}</span>
               <span className="num">{f.hm(total)}{ot > 0 && <span className="ot">+{f.hm(ot)}</span>}</span>
             </div>
             {list.map((e) => (

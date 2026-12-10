@@ -17,10 +17,10 @@
 
 
     <!-- Launch theme. Android 12+ draws its own splash from these: the icon's word on the base
-         green of tools/icon/icon.html. Older versions show @drawable/splash. -->
+         green of tools/icon/icon.html. Older versions show @drawable/splash_screen. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
-        <item name="windowSplashScreenBackground">#00572D</item>
+        <item name="android:background">@drawable/splash_screen</item>
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>

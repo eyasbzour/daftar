@@ -56,7 +56,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                 <li key={e.id}>
                   <button className="emp-row" onClick={() => onOpen(e.id)}>
                     <span className="emp-main">
-                      <span className="emp-name">{e.name}</span>
+                      <span className="emp-name" dir="auto">{e.name}</span>
                       <span className="emp-sub">
                         {t('emp.perHour', { rate: f.money(rateOf(e, settings)) })}
                         {e.rate != null && <span className="tag">{t('emp.ownRate')}</span>}
@@ -95,7 +95,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
       <header className="top">
         <button className="icon-btn" aria-label={t('common.back')} onClick={onBack}><ArrowLeftIcon size={20} className="flip" /></button>
         <div className="top-title">
-          <h1>{emp.name}</h1>
+          <h1 dir="auto">{emp.name}</h1>
           <p className="muted num">
             {t('emp.perHour', { rate: f.money(r.rate) })}
             {emp.rate != null && <span className="tag">{t('emp.ownRate')}</span>}
