@@ -61,7 +61,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         />
       ) : (
         <>
-          <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} />
+          <div className="sticky-search"><SearchField value={q} onChange={setQ} placeholder={t('emp.search')} /></div>
           {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q })}</p>}
           {shown.length > 0 && <ul className="list">
             {shown.map((e) => {

@@ -97,7 +97,9 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         />
       ) : (
         <>
-          {everyone.length > SEARCH_FROM && <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} />}
+          {everyone.length > SEARCH_FROM && (
+            <div className="sticky-search"><SearchField value={q} onChange={setQ} placeholder={t('emp.search')} /></div>
+          )}
           {people.length === 0 && <p className="muted pad">{t('emp.noMatch', { q: q.trim() })}</p>}
           {onShift.length > 0 && (
             <section className="today-group">

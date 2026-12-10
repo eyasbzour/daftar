@@ -261,6 +261,15 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .search-clear:active { background: var(--line); }
 .search > svg { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .search input { padding-inline-start: 40px; background: var(--surface-2); border-color: transparent; }
+/* the search box stays at the top of the screen while the list under it scrolls */
+.sticky-search {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-block: 4px 8px;
+  margin-block: -4px -8px;
+  background: var(--bg);
+}
 
 .emp-row, .day-row, .entry-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 12px 14px; min-height: 60px; }
 .emp-row:active, .day-row:active, .entry-row:active { background: var(--surface-2); }
