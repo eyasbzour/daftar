@@ -29,7 +29,7 @@ const timesOf = (d: DayRow, f: Fmt) =>
 
 /** A day's paid state in words: paid, not paid, or paid at an amount its pay has since moved from. */
 function paidLabel(d: DayRow, f: Fmt) {
-  if (d.changed) return f.t('pay.changedFrom', { was: f.money(d.paidAmount) })
+  if (d.changed) return f.t(d.pay > d.paidAmount ? 'pay.changedOwed' : 'pay.changedOver', { was: f.money(d.paidAmount), amount: f.money(Math.abs(d.pay - d.paidAmount)) })
   return d.paid ? f.t('sum.paid') : f.t('pay.unpaid')
 }
 

@@ -189,7 +189,12 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
                 <span className="day-figs num">
                   {d.minutes === 0 ? <span className="live">{t('entry.open')}</span> : <span>{f.hm(d.minutes)}</span>}
                   {d.overtime > 0 && <span className="ot">+{f.hm(d.overtime)}</span>}
-                  {d.changed && <span className="paid-changed">{t('pay.changed')}</span>}
+                  {/* paid, then the hours changed: say by how much, which way */}
+                  {d.changed && (
+                    <span className="paid-changed">
+                      {d.pay > d.paidAmount ? t('pay.owedMore', { amount: f.money(d.pay - d.paidAmount) }) : t('pay.overpaid', { amount: f.money(d.paidAmount - d.pay) })}
+                    </span>
+                  )}
                 </span>
               </button>
               {/* a shift still on the clock has pay that is still growing, so it can't be settled yet */}

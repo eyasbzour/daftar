@@ -102,6 +102,10 @@ const en = {
   'pay.changed': 'Changed',
   'pay.columnHint': 'Mark each day paid once you pay for it',
   'pay.changedFrom': 'Paid {was}, changed since',
+  'pay.owedMore': '+{amount} owed',
+  'pay.overpaid': '{amount} overpaid',
+  'pay.changedOwed': 'Paid {was}, {amount} more owed since',
+  'pay.changedOver': 'Paid {was}, {amount} overpaid since',
 
   'export.title': 'Export',
   'export.allTitle': 'Export all employees',
@@ -325,6 +329,10 @@ const ar: Record<Key, string> = {
   'pay.changed': 'تغيّر',
   'pay.columnHint': 'علّم كل يوم مدفوعًا بعد دفع أجره',
   'pay.changedFrom': 'دُفع {was} ثم تغيّر',
+  'pay.owedMore': 'مستحق {amount} إضافية',
+  'pay.overpaid': 'دُفع {amount} زيادة',
+  'pay.changedOwed': 'دُفع {was}، ثم استُحق {amount} إضافية',
+  'pay.changedOver': 'دُفع {was}، ثم تبيّن أنه زاد {amount}',
 
   'export.title': 'تصدير',
   'export.allTitle': 'تصدير كل الموظفين',
