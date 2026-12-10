@@ -25,3 +25,6 @@ dist-ssr
 
 # signed release APKs (npm run apk)
 release/
+
+# impeccable critique snapshots (local notes)
+.impeccable/
