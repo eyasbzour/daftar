@@ -12,12 +12,15 @@ export type Settings = {
   lang: Lang
   theme: Theme
   weekStart: number // 0 = Sunday ... 6 = Saturday, as Date.getDay()
+  dayStart: string // "HH:MM": when work usually starts; time pickers open there for new hours
+  clock: 12 | 24 // how times are shown and picked; stored as "HH:MM" either way
 }
 
-export type Employee = { id: string; name: string; phone?: string; rate?: number }
+/** `updatedAt` (ISO time) is set on every save, so merging two phones can tell which version is newer. */
+export type Employee = { id: string; name: string; phone?: string; rate?: number; updatedAt?: string }
 
 /** One stretch of work. Either start+end (end missing = still clocked in) or a plain hours figure. */
-export type Entry = { id: string; empId: string; date: string; start?: string; end?: string; hours?: number }
+export type Entry = { id: string; empId: string; date: string; start?: string; end?: string; hours?: number; updatedAt?: string }
 
 /**
  * One day of one person's pay, settled. Kept apart from the entries, which stay editable.
@@ -25,7 +28,14 @@ export type Entry = { id: string; empId: string; date: string; start?: string; e
  */
 export type Payment = { empId: string; date: string; at: string; amount?: number }
 
-export type State = { settings: Settings; employees: Employee[]; entries: Entry[]; paid: Payment[] }
+/**
+ * A note that something was deleted here (a person, an entry, or a day's paid mark, whose id is
+ * "<empId> <date>"), so merging a backup from another phone deletes it there too instead of
+ * bringing it back. Kept small: just what and when.
+ */
+export type Tombstone = { kind: 'employee' | 'entry' | 'paid'; id: string; at: string }
+
+export type State = { settings: Settings; employees: Employee[]; entries: Entry[]; paid: Payment[]; deleted: Tombstone[] }
 
 const KEY = 'daftar.v1'
 
@@ -38,10 +48,13 @@ const defaults: State = {
     lang: navigator.language.startsWith('ar') ? 'ar' : 'en',
     theme: 'system',
     weekStart: 0,
+    dayStart: '08:00',
+    clock: 12,
   },
   employees: [],
   entries: [],
   paid: [],
+  deleted: [],
 }
 
 /** Fills in what older saves (or backups) lack: settings added since, the paid list. */
@@ -96,12 +109,26 @@ export const sortByName = (list: Employee[], locale: string) =>
 const pad = (n: number) => String(n).padStart(2, '0')
 export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 export const nowHM = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+/** "HH:MM" plus some hours, round the clock (22:00 + 8 = 06:00). */
+export const addHours = (hm: string, hours: number) => {
+  const [h, m] = hm.split(':').map(Number)
+  const t = (((h * 60 + m + Math.round(hours * 60)) % 1440) + 1440) % 1440
+  return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`
+}
 export const parseDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
 /* ---------- actions ---------- */
+
+const stamp = () => new Date().toISOString()
+/** Adds deletion notes, replacing older notes for the same things. */
+const forget = (s: State, kind: Tombstone['kind'], ids: string[], at = stamp()): Tombstone[] => [
+  ...s.deleted.filter((d) => !(d.kind === kind && ids.includes(d.id))),
+  ...ids.map((id) => ({ kind, id, at })),
+]
+const paidKey = (empId: string, date: string) => `${empId} ${date}`
 
 export function saveSettings(patch: Partial<Settings>) {
   update((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
@@ -112,8 +139,8 @@ export function saveEmployee(emp: Omit<Employee, 'id'> & { id?: string }): strin
   update((s) => ({
     ...s,
     employees: emp.id
-      ? s.employees.map((e) => (e.id === id ? { ...emp, id } : e))
-      : [...s.employees, { ...emp, id }],
+      ? s.employees.map((e) => (e.id === id ? { ...emp, id, updatedAt: stamp() } : e))
+      : [...s.employees, { ...emp, id, updatedAt: stamp() }],
   }))
   return id
 }
@@ -124,6 +151,8 @@ export function deleteEmployee(id: string) {
     employees: s.employees.filter((e) => e.id !== id),
     entries: s.entries.filter((e) => e.empId !== id),
     paid: s.paid.filter((p) => p.empId !== id),
+    // the person's note covers their time and paid marks too
+    deleted: forget(s, 'employee', [id]),
   }))
 }
 
@@ -133,8 +162,8 @@ export function saveEntry(entry: Omit<Entry, 'id'> & { id?: string }) {
   update((s) => prunePaid({
     ...s,
     entries: entry.id
-      ? s.entries.map((e) => (e.id === id ? { ...entry, id } : e))
-      : [...s.entries, { ...entry, id }],
+      ? s.entries.map((e) => (e.id === id ? { ...entry, id, updatedAt: stamp() } : e))
+      : [...s.entries, { ...entry, id, updatedAt: stamp() }],
   })[0])
 }
 
@@ -152,7 +181,7 @@ function prunePaid(s: State): [State, Payment[]] {
 export function deleteEntry(id: string): Payment[] {
   let gone: Payment[] = []
   update((s) => {
-    const [next, dropped] = prunePaid({ ...s, entries: s.entries.filter((e) => e.id !== id) })
+    const [next, dropped] = prunePaid({ ...s, entries: s.entries.filter((e) => e.id !== id), deleted: forget(s, 'entry', [id]) })
     gone = dropped
     return next
   })
@@ -166,7 +195,10 @@ export function deleteEntry(id: string): Payment[] {
 export function markPaid(empId: string, date: string, amount: number | null) {
   update((s) => {
     const others = s.paid.filter((p) => !(p.empId === empId && p.date === date))
-    return { ...s, paid: amount == null ? others : [...others, { empId, date, at: new Date().toISOString(), amount }] }
+    const key = paidKey(empId, date)
+    return amount == null
+      ? { ...s, paid: others, deleted: forget(s, 'paid', [key]) }
+      : { ...s, paid: [...others, { empId, date, at: stamp(), amount }], deleted: s.deleted.filter((d) => !(d.kind === 'paid' && d.id === key)) }
   })
 }
 
@@ -191,10 +223,13 @@ export function clockOutAll(now = new Date()): Entry[] {
   const live = state.entries.filter((e) => isLive(e, now.getTime()))
   const end = nowHM(now), today = isoDate(now)
   const ids = new Set(live.map((e) => e.id))
+  const at = stamp()
+  // like clockOut: a shift clocked out in the same minute it began is dropped
+  const dropped = live.filter((e) => e.date === today && e.start === end).map((e) => e.id)
   update((s) => ({
     ...s,
-    // like clockOut: a shift clocked out in the same minute it began is dropped
-    entries: s.entries.flatMap((e) => (!ids.has(e.id) ? [e] : e.date === today && e.start === end ? [] : [{ ...e, end }])),
+    entries: s.entries.flatMap((e) => (!ids.has(e.id) ? [e] : dropped.includes(e.id) ? [] : [{ ...e, end, updatedAt: at }])),
+    deleted: dropped.length ? forget(s, 'entry', dropped, at) : s.deleted,
   }))
   return live
 }
@@ -202,7 +237,13 @@ export function clockOutAll(now = new Date()): Entry[] {
 /** Puts entries back exactly as given (Undo): replaces ones that still exist, re-adds deleted ones. */
 export function restoreEntries(list: Entry[], payments: Payment[] = []) {
   const ids = new Set(list.map((e) => e.id))
-  update((s) => ({ ...s, entries: [...s.entries.filter((e) => !ids.has(e.id)), ...list], paid: [...s.paid, ...payments] }))
+  update((s) => ({
+    ...s,
+    entries: [...s.entries.filter((e) => !ids.has(e.id)), ...list],
+    paid: [...s.paid, ...payments],
+    // undone deletions are no longer deletions
+    deleted: s.deleted.filter((d) => !(d.kind === 'entry' && ids.has(d.id))),
+  }))
 }
 
 /** Clocking out in the same minute as clocking in is treated as a mis-tap: the empty entry is dropped. */

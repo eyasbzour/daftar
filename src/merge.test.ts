@@ -16,6 +16,7 @@ const phone = {
     { id: 'e3', empId: 'h1', date: '2026-12-01', hours: 5 },
   ],
   paid: [{ empId: 'r', date: '2026-12-01', at: at('2026-12-03'), amount: 160 }],
+  deleted: [],
 }
 
 test('a backup identical to the phone adds nothing and asks nothing', () => {
@@ -103,4 +104,71 @@ test('an entry whose id is already used here, on another day, gets a new id inst
   const ids = r.state.entries.map((e) => e.id)
   assert.equal(new Set(ids).size, ids.length)
   assert.ok(r.state.entries.some((e) => e.date === '2026-12-08' && e.id.startsWith('new-')))
+})
+
+test('what one phone deleted is deleted on the other, and not brought back', () => {
+  // the backup deleted Huda and Rami's Dec 2 entry; this phone had not touched them since
+  const backup = {
+    ...structuredClone(phone),
+    employees: [phone.employees[0]],
+    entries: [phone.entries[0]],
+    deleted: [{ kind: 'employee', id: 'h1', at: at('2026-12-05') }, { kind: 'entry', id: 'e2', at: at('2026-12-05') }],
+  }
+  const r = mergeStates(phone, backup)
+  assert.deepEqual(r.conflicts, [])
+  assert.deepEqual(r.state.employees.map((e) => e.id), ['r'])
+  assert.deepEqual(r.state.entries.map((e) => e.id), ['e1'])
+  assert.deepEqual(r.state.deleted.map((d) => d.id).sort(), ['e2', 'h1'])
+  // and the other way: this phone deleted them, the backup still has them
+  const back = mergeStates(r.state, phone)
+  assert.deepEqual(back.conflicts, [])
+  assert.deepEqual(back.state.entries.map((e) => e.id), ['e1'])
+  assert.deepEqual(back.added, { people: 0, days: 0, paid: 0 })
+})
+
+test('something changed after the other phone deleted it asks; keeping it is the default', () => {
+  const mine = structuredClone(phone)
+  mine.entries[1] = { ...mine.entries[1], end: '17:00', updatedAt: at('2026-12-08') }
+  mine.employees[1] = { ...mine.employees[1], updatedAt: at('2026-12-08') }
+  const backup = {
+    ...structuredClone(phone),
+    employees: [phone.employees[0]],
+    entries: [phone.entries[0]],
+    deleted: [{ kind: 'employee', id: 'h1', at: at('2026-12-05') }, { kind: 'entry', id: 'e2', at: at('2026-12-05') }],
+  }
+  const r = mergeStates(mine, backup)
+  assert.deepEqual(r.conflicts.map((c) => c.id), ['deleted:mine:h1', 'deleted:mine:e2'])
+  assert.ok(r.conflicts.every((c) => c.kind === 'deleted' && c.by === 'theirs'))
+  assert.equal(r.state.entries.length, 3)
+  assert.deepEqual(r.state.deleted, []) // kept, so the notes go
+  const gone = mergeStates(mine, backup, { 'deleted:mine:h1': 'remove', 'deleted:mine:e2': 'remove' })
+  assert.deepEqual(gone.state.entries.map((e) => e.id), ['e1'])
+  assert.equal(gone.state.deleted.length, 2)
+})
+
+test('a paid mark and its removal: the later of the two wins, without asking', () => {
+  // the backup unpaid Dec 1 after this phone marked it; this phone paid Dec 2 after the backup unpaid it
+  const mine = { ...structuredClone(phone), paid: [...phone.paid, { empId: 'r', date: '2026-12-02', at: at('2026-12-09'), amount: 160 }] }
+  const backup = {
+    ...structuredClone(phone),
+    paid: [],
+    deleted: [{ kind: 'paid', id: 'r 2026-12-01', at: at('2026-12-04') }, { kind: 'paid', id: 'r 2026-12-02', at: at('2026-12-04') }],
+  }
+  const r = mergeStates(mine, backup)
+  assert.deepEqual(r.conflicts, [])
+  assert.deepEqual(r.state.paid.map((p) => p.date), ['2026-12-02'])
+  assert.deepEqual(r.state.deleted.map((d) => d.id), ['r 2026-12-01'])
+})
+
+test('where both changed something, the side changed last is suggested', () => {
+  const mine = structuredClone(phone)
+  mine.employees[0] = { ...mine.employees[0], updatedAt: at('2026-12-02') }
+  mine.entries[0] = { ...mine.entries[0], updatedAt: at('2026-12-09') }
+  const backup = structuredClone(phone)
+  backup.employees[0] = { ...backup.employees[0], phone: '0598', updatedAt: at('2026-12-06') }
+  backup.entries[0] = { ...backup.entries[0], hours: 9, updatedAt: at('2026-12-06') }
+  const r = mergeStates(mine, backup)
+  assert.deepEqual(r.conflicts.map((c) => [c.id, c.kind !== 'match' && c.kind !== 'deleted' ? c.newer : '']), [['person:r', 'theirs'], ['day:r 2026-12-01', 'mine']])
+  assert.equal(r.state.employees[0].phone, '0598')
+  assert.equal(r.state.entries.find((e) => e.id === 'e1')?.hours, 8)
 })

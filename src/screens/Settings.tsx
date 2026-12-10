@@ -5,6 +5,7 @@ import { CURRENCIES, useFmt } from '../i18n'
 import { getState, isoDate, parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
 import { Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
 import { Picker } from '../Picker'
+import { TimeField } from '../TimeField'
 import { backupJson, backupName, readBackup } from '../backup'
 import { RestoreSheet, type Backup } from './Restore'
 import { shareFile, textToBase64 } from '../files'
@@ -51,6 +52,9 @@ export function Settings() {
         <Field label={t('set.dayHours')} hint={t('set.dayHoursHint')}>
           <NumberInput value={settings.dayHours} min={0.5} max={24} suffix={t('unit.h')} onCommit={(dayHours) => saveSettings({ dayHours })} />
         </Field>
+        <Field label={t('set.dayStart')} hint={t('set.dayStartHint')}>
+          <TimeField value={settings.dayStart} onChange={(dayStart) => dayStart && saveSettings({ dayStart })} title={t('set.dayStart')} />
+        </Field>
         <Field label={t('set.rate')}>
           <NumberInput value={settings.rate} suffix={settings.currency} onCommit={(rate) => saveSettings({ rate })} />
         </Field>
@@ -69,6 +73,9 @@ export function Settings() {
         </Field>
         <Field label={t('set.theme')}>
           <Segmented<Theme> value={settings.theme} onChange={(theme) => saveSettings({ theme })} options={[['system', t('theme.system')], ['light', t('theme.light')], ['dark', t('theme.dark')]]} />
+        </Field>
+        <Field label={t('set.clock')}>
+          <Segmented value={String(settings.clock)} onChange={(c) => saveSettings({ clock: c === '24' ? 24 : 12 })} options={[['12', t('set.clock12')], ['24', t('set.clock24')]]} />
         </Field>
         <Field label={t('set.weekStart')}>
           <Picker

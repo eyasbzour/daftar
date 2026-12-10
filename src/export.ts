@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
 import { shareFile } from './files'
 import { formatters, type Fmt } from './i18n'
-import { summarize, entryMinutes, type DayRow } from './pay'
+import { summarize, type DayRow } from './pay'
 import { drawPages, pagesToPdf, type Section } from './pdf'
 import type { Employee, State } from './store'
 
@@ -25,7 +25,7 @@ const fileName = (emps: Employee[], p: Period, ext: string) =>
 
 /** A day's shifts as text: 08:00-12:00, 13:00 (On shift), or plain hours. */
 const timesOf = (d: DayRow, f: Fmt) =>
-  d.entries.map((x) => (x.hours != null ? f.hm(entryMinutes(x)) : x.end ? `${x.start}-${x.end}` : `${x.start} (${f.t('entry.open')})`)).join(f.listSep)
+  d.entries.map((x) => (x.hours != null || x.end ? f.entry(x) : `${f.time(x.start!)} (${f.t('entry.open')})`)).join(f.listSep)
 
 /** A day's paid state in words: paid, not paid, or paid at an amount its pay has since moved from. */
 function paidLabel(d: DayRow, f: Fmt) {

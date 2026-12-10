@@ -1,4 +1,4 @@
-import { useStore, parseDate, type Lang, type Settings } from './store'
+import { useStore, parseDate, type Entry, type Lang, type Settings } from './store'
 
 const en = {
   'app.name': 'Daftar',
@@ -93,6 +93,7 @@ const en = {
   'pay.confirmAgain': '{date} was marked paid at {was}. Its pay is now {now}. Mark it paid at {now}?',
   'pay.unpaid': 'Not paid',
   'pay.changed': 'Changed',
+  'pay.columnHint': 'Mark each day paid once you pay for it',
   'pay.changedFrom': 'Paid {was}, changed since',
 
   'export.title': 'Export',
@@ -114,6 +115,11 @@ const en = {
 
   'set.pay': 'Pay',
   'set.dayHours': 'Working day',
+  'set.dayStart': 'Work starts at',
+  'set.clock': 'Clock',
+  'set.clock12': '12-hour',
+  'set.clock24': '24-hour',
+  'set.dayStartHint': 'The clock opens here when you add hours.',
   'set.dayHoursHint': 'Hours past this in one day count as overtime.',
   'set.rate': 'Hourly rate',
   'set.otMult': 'Overtime multiplier',
@@ -161,6 +167,11 @@ const en = {
   'restore.noPhone': 'no phone',
   'restore.defaultRate': 'default rate',
   'restore.doMerge': 'Merge',
+  'restore.newer': 'Changed last',
+  'restore.deletedTheirs': 'Deleted in the backup, but changed on this phone afterwards.',
+  'restore.deletedMine': 'Deleted on this phone, but changed in the backup afterwards.',
+  'restore.keep': 'Keep',
+  'restore.remove': 'Delete',
   'about.developedBy': 'Developed by',
   'about.contact': 'Contact the developer',
   'upd.check': 'Check for updates',
@@ -290,6 +301,7 @@ const ar: Record<Key, string> = {
   'pay.confirmAgain': 'تم اعتبار {date} مدفوعًا بمبلغ {was}، وأصبح أجره الآن {now}. هل تريد اعتباره مدفوعًا بمبلغ {now}؟',
   'pay.unpaid': 'غير مدفوع',
   'pay.changed': 'تغيّر',
+  'pay.columnHint': 'علّم كل يوم مدفوعًا بعد دفع أجره',
   'pay.changedFrom': 'دُفع {was} ثم تغيّر',
 
   'export.title': 'تصدير',
@@ -311,6 +323,11 @@ const ar: Record<Key, string> = {
 
   'set.pay': 'الأجر',
   'set.dayHours': 'يوم العمل',
+  'set.dayStart': 'بداية العمل',
+  'set.clock': 'الساعة',
+  'set.clock12': '12 ساعة',
+  'set.clock24': '24 ساعة',
+  'set.dayStartHint': 'تفتح الساعة على هذا الوقت عند إضافة ساعات.',
   'set.dayHoursHint': 'الساعات التي تتجاوز هذا في اليوم تُحسب إضافية.',
   'set.rate': 'أجر الساعة',
   'set.otMult': 'مضاعف الساعة الإضافية',
@@ -358,6 +375,11 @@ const ar: Record<Key, string> = {
   'restore.noPhone': 'بلا هاتف',
   'restore.defaultRate': 'الأجر الافتراضي',
   'restore.doMerge': 'دمج',
+  'restore.newer': 'الأحدث تعديلًا',
+  'restore.deletedTheirs': 'حُذف في النسخة، لكنه عُدِّل على هذا الهاتف بعد ذلك.',
+  'restore.deletedMine': 'حُذف على هذا الهاتف، لكنه عُدِّل في النسخة بعد ذلك.',
+  'restore.keep': 'إبقاء',
+  'restore.remove': 'حذف',
   'about.developedBy': 'تطوير',
   'about.contact': 'تواصل مع المطوّر',
   'upd.check': 'البحث عن تحديثات',
@@ -408,18 +430,45 @@ export function formatters(s: Settings) {
   const cur = new Intl.NumberFormat(locale, { style: 'currency', currency: s.currency })
   const dateFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' })
   const longDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  const hmOf = (mins: number) => {
+    const h = Math.floor(mins / 60)
+    const m = Math.round(mins % 60)
+    if (!h) return `${m}${t('unit.m')}`
+    return m ? `${h}${t('unit.h')} ${m}${t('unit.m')}` : `${h}${t('unit.h')}`
+  }
+  // 12-hour times: "8:30 PM", "8:30 م". Times run in the reading direction: in Arabic a range
+  // starts on the right ("8 ص – 4:30 م" read right to left), shown in elements set to `dir`.
+  const [AM, PM] = s.lang === 'ar' ? ['ص', 'م'] : ['AM', 'PM']
+  const parts = (hm: string, short = false) => {
+    const [h, m] = hm.split(':').map(Number)
+    // in a range, on the hour reads "8" as phone calendars write it: "8–11:30 AM"
+    const clock = short && m === 0 ? String(h % 12 || 12) : `${h % 12 || 12}:${String(m).padStart(2, '0')}`
+    return { clock, half: h >= 12 ? PM : AM }
+  }
+  const mark = (half: string) => `\u00A0${half}`
+  const time = (hm: string) => (s.clock === 24 ? hm : `${parts(hm).clock}${mark(parts(hm).half)}`)
+  /** "8–11:30 AM", "8 AM–4:30 PM", "8:00 AM–…" while still running */
+  const range = (from: string, to?: string) => {
+    if (!to) return `${time(from)}–…`
+    if (s.clock === 24) return `${from}–${to}`
+    const [a, b] = [parts(from, true), parts(to, true)]
+    return a.half === b.half ? `${a.clock}–${b.clock}${mark(b.half)}` : `${a.clock}${mark(a.half)}–${b.clock}${mark(b.half)}`
+  }
   return {
     t,
     locale,
     money: (n: number) => cur.format(n),
+    time,
+    range,
+    /** the direction times and ranges read in */
+    dir: (s.lang === 'ar' ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
+    /** one entry as shown in lists: its hours, or its start and end */
+    entry: (e: Entry) => (e.hours != null ? hmOf(e.hours * 60) : range(e.start!, e.end)),
+    am: AM,
+    pm: PM,
     /** list separator: Arabic text uses its own comma */
     listSep: s.lang === 'ar' ? '، ' : ', ',
-    hm: (mins: number) => {
-      const h = Math.floor(mins / 60)
-      const m = Math.round(mins % 60)
-      if (!h) return `${m}${t('unit.m')}`
-      return m ? `${h}${t('unit.h')} ${m}${t('unit.m')}` : `${h}${t('unit.h')}`
-    },
+    hm: hmOf,
     /** f.hm without the space and minute unit, for tight spots: 3h12, 8h */
     hmCompact: (mins: number) => {
       const h = Math.floor(mins / 60)

@@ -48,7 +48,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         <div className="clock-who">
           <span className="clock-name" dir="auto">{emp.name}</span>
           <span className="clock-sub num">
-            {open ? t('clock.since', { time: open.start! }) : worked ? t('clock.today', { h: f.hm(worked) }) : t('clock.idle')}
+            {open ? t('clock.since', { time: f.time(open.start!) }) : worked ? t('clock.today', { h: f.hm(worked) }) : t('clock.idle')}
           </span>
         </div>
         {open && <span className="clock-timer num">{f.hm(worked)}</span>}
@@ -60,7 +60,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         {choosing === emp.id && last && (
           <div className="clock-choice">
             <button className="btn btn-secondary btn-small" onClick={() => { resumeEntry(last); setChoosing(null) }}>
-              {t('clock.resume', { time: last.start! })}
+              {t('clock.resume', { time: f.time(last.start!) })}
             </button>
             <button className="btn btn-primary btn-small" onClick={() => { clockIn(emp.id); setChoosing(null) }}>
               {t('clock.newShift')}

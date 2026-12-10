@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { rateOf, summarize, type DayRow } from '../pay'
@@ -47,7 +47,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         <h1>{t('nav.employees')}</h1>
         <div className="top-actions">
           {employees.length > 0 && (
-            <button className="btn btn-secondary btn-small" onClick={() => setExporting(true)}><FileXlsIcon size={18} />{t('emp.exportAll')}</button>
+            <button className="btn btn-secondary btn-small" onClick={() => setExporting(true)}><ExportIcon size={18} />{t('emp.exportAll')}</button>
           )}
           <button className="icon-btn icon-btn-accent" aria-label={t('emp.add')} onClick={() => setAdding(true)}><PlusIcon size={20} weight="bold" /></button>
         </div>
@@ -149,13 +149,20 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
       {r.days.length === 0 ? (
         <p className="muted pad">{t('sum.noDays')}</p>
       ) : (
+        <>
+        {/* names the checkbox column; until the first day is ever marked paid, also says what it is for */}
+        <div className="days-head" aria-hidden>
+          <span className="days-head-hint">{paid.length === 0 && t('pay.columnHint')}</span>
+          <span className="days-head-paid">{t('sum.paid')}</span>
+        </div>
         <ul className="list days">
           {r.days.map((d) => (
             <li key={d.date} className="day-line">
               <button className="day-row" onClick={() => setDay(d.date)}>
                 <span className="day-date">{f.day(d.date)}</span>
                 <span className="day-times num muted">
-                  {d.entries.map((e) => (e.hours != null ? f.hm(e.hours * 60) : `${e.start}-${e.end ?? '…'}`)).join('  ')}
+                  {/* each in its own <bdi>, in the reading direction: an Arabic range starts on the right */}
+                  {d.entries.map((e, i) => <Fragment key={e.id}>{i > 0 && '  '}<bdi dir={f.dir}>{f.entry(e)}</bdi></Fragment>)}
                 </span>
                 <span className="day-figs num">
                   {d.minutes === 0 ? <span className="live">{t('entry.open')}</span> : <span>{f.hm(d.minutes)}</span>}
@@ -181,6 +188,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
             </li>
           ))}
         </ul>
+        </>
       )}
 
       <EmployeeForm open={editing} emp={emp} onClose={() => setEditing(false)} onDeleted={onBack} />

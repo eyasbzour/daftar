@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { useFmt } from '../i18n'
 import type { ReadBackup } from '../backup'
-import { choiceFor, mergeStates, type Choices, type Conflict } from '../merge'
+import { choiceFor, mergeStates, type Choice, type Choices, type Conflict } from '../merge'
 import { entryMinutes } from '../pay'
 import { getState, isoDate, replaceState, type Employee, type Entry, type Payment, type State } from '../store'
 import { showToast } from '../toast'
@@ -99,7 +99,7 @@ function RestoreBody({ backup, onClose }: { backup: Backup; onClose: () => void 
   )
 }
 
-function ConflictCard({ c, choice, onChoose }: { c: Conflict; choice: string; onChoose: (v: 'mine' | 'theirs' | 'same' | 'separate') => void }) {
+function ConflictCard({ c, choice, onChoose }: { c: Conflict; choice: Choice; onChoose: (v: Choice) => void }) {
   const f = useFmt()
   const { t } = f
 
@@ -111,7 +111,8 @@ function ConflictCard({ c, choice, onChoose }: { c: Conflict; choice: string; on
     p.rate != null ? t('emp.perHour', { rate: f.money(p.rate) }) : t('restore.defaultRate'),
   ]
   const day = (list: Entry[], paid?: Payment) => [
-    list.map((e) => (e.hours != null ? f.hm(e.hours * 60) : `${e.start}-${e.end ?? '…'}`)).join('  '),
+    // each one isolated in the reading direction, as in the days list
+    list.map((e) => `${f.dir === 'rtl' ? '\u2067' : '\u2066'}${f.entry(e)}\u2069`).join('  '),
     // a plain hours figure is its own total; start and end times get their sum
     ...(list.some((e) => e.hours == null) ? [f.hm(list.reduce((n, e) => n + entryMinutes(e), 0))] : []),
     ...(paid ? [t('sum.paid')] : []),
@@ -126,6 +127,17 @@ function ConflictCard({ c, choice, onChoose }: { c: Conflict; choice: string; on
       </li>
     )
   }
+  if (c.kind === 'deleted') {
+    return (
+      <li className="conflict">
+        <p className="conflict-title">{c.entry ? parts([c.name, f.day(c.entry.date)]) : c.name}</p>
+        <p className="conflict-note">{t(c.by === 'theirs' ? 'restore.deletedTheirs' : 'restore.deletedMine')}</p>
+        {c.entry && <p className="conflict-entry num">{parts(day([c.entry]))}</p>}
+        <Segmented value={choice as 'keep' | 'remove'} onChange={onChoose} options={[['keep', t('restore.keep')], ['remove', t('restore.remove')]]} />
+      </li>
+    )
+  }
+  const later = (side: 'mine' | 'theirs') => c.newer === side && <span className="tag">{t('restore.newer')}</span>
   const [title, mine, theirs] = c.kind === 'person'
     ? [t('restore.personQ', { name: c.mine.name }), person(c.mine), person(c.theirs)]
     : [parts([c.name, f.day(c.date)]), day(c.mine, c.minePaid), day(c.theirs, c.theirsPaid)]
@@ -133,8 +145,8 @@ function ConflictCard({ c, choice, onChoose }: { c: Conflict; choice: string; on
     <li className="conflict">
       <p className="conflict-title">{title}</p>
       <dl className="conflict-sides">
-        <div className={choice === 'mine' ? 'is-chosen' : undefined}><dt>{t('restore.mine')}</dt><dd className="num">{parts(mine)}</dd></div>
-        <div className={choice === 'theirs' ? 'is-chosen' : undefined}><dt>{t('restore.theirs')}</dt><dd className="num">{parts(theirs)}</dd></div>
+        <div className={choice === 'mine' ? 'is-chosen' : undefined}><dt>{t('restore.mine')}{later('mine')}</dt><dd className="num">{parts(mine)}</dd></div>
+        <div className={choice === 'theirs' ? 'is-chosen' : undefined}><dt>{t('restore.theirs')}{later('theirs')}</dt><dd className="num">{parts(theirs)}</dd></div>
       </dl>
       <Segmented value={choice as 'mine' | 'theirs'} onChange={onChoose} options={[['mine', t('restore.mine')], ['theirs', t('restore.theirs')]]} />
     </li>

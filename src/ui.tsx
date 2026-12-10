@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
 import { useFmt } from './i18n'
 import { isoDate, useStore } from './store'
@@ -84,7 +85,7 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
   useEffect(() => {
     const d = ref.current!
     let phase: 'idle' | 'maybe' | 'drag' = 'idle'
-    let fromGrab = false, startY = 0, lastY = 0, lastT = 0, dy = 0, velocity = 0
+    let fromGrab = false, slop = 6, startY = 0, lastY = 0, lastT = 0, dy = 0, velocity = 0
 
     const onStart = (e: TouchEvent) => {
       if (e.touches.length > 1 || !d.open) return
@@ -92,6 +93,9 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
       if (target.closest('dialog') !== d) return // a sheet opened from inside this one
       if (target.closest('[data-no-drag]')) return // e.g. a time wheel, which scrolls itself
       fromGrab = !!target.closest('.sheet-grab')
+      // a finger tapping a button drifts a little: only a clear pull drags, or the tap is lost
+      // (on iPhone a dragged touch never clicks), as Done in the time picker was
+      slop = !fromGrab && target.closest('button, a, input, select, textarea, label') ? 18 : 6
       if (!fromGrab && d.scrollTop > 0) return // content is scrolled: let it scroll
       phase = 'maybe'
       startY = lastY = e.touches[0].clientY
@@ -104,8 +108,8 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
       dy = y - startY
       if (phase === 'maybe') {
         // the grab bar drags both ways (upwards with resistance); content only downwards from its top
-        if ((dy > 6 && (fromGrab || d.scrollTop <= 0)) || (dy < -6 && fromGrab)) phase = 'drag'
-        else if (dy < -6 && !fromGrab) { phase = 'idle'; return } // scrolling the content up
+        if ((dy > slop && (fromGrab || d.scrollTop <= 0)) || (dy < -slop && fromGrab)) phase = 'drag'
+        else if (dy < -slop && !fromGrab) { phase = 'idle'; return } // scrolling the content up
         else return
       }
       e.preventDefault()
@@ -135,7 +139,10 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
     }
   }, [])
 
-  return (
+  // Rendered at the end of <body>, not where it is used: a sheet opened from inside a form field's
+  // <label> would otherwise pass every tap on it (the dimmed area, the readout) on to the label's
+  // button, which opened it again; a time picker then never closed on a tap away.
+  return createPortal(
     <dialog
       ref={ref}
       className="sheet"
@@ -158,7 +165,8 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
         </div>
         {(open || closing) && children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
 

@@ -11,6 +11,7 @@ const state = {
     { id: '3', empId: 'a', date: '2026-12-10', start: '08:00' },
   ],
   paid: [{ empId: 'a', date: '2026-12-01', at: '2026-12-02T10:00:00.000Z', amount: 255 }],
+  deleted: [{ kind: 'entry', id: 'gone', at: '2026-12-03T10:00:00.000Z' }],
 } as const
 
 test('a backup reads back exactly as it was saved', () => {
@@ -23,10 +24,11 @@ test('a backup reads back exactly as it was saved', () => {
 })
 
 test('a backup without paid marks (saved before 1.1.5) still reads', () => {
-  const { paid: _, ...old } = state
+  const { paid: _, deleted: __, ...old } = state
   const r = readBackup(JSON.stringify({ app: 'daftar', format: 1, savedAt: '', version: '1.1.0', data: old }))
   assert.ok(r.ok)
   assert.deepEqual(r.data.paid, [])
+  assert.deepEqual(r.data.deleted, [])
 })
 
 test('files that are not backups, from a newer app, or damaged are refused', () => {
@@ -39,4 +41,5 @@ test('files that are not backups, from a newer app, or damaged are refused', () 
   assert.equal(err(wrap({ ...state, entries: [{ id: '9', empId: 'a', date: '1 Dec' , hours: 2 }] })), 'damaged')
   assert.equal(err(wrap({ ...state, entries: [{ id: '9', empId: 'a', date: '2026-12-01' }] })), 'damaged') // no time at all
   assert.equal(err(wrap({ ...state, paid: [{ empId: 'a', date: '2026-12-01' }] })), 'damaged')
+  assert.equal(err(wrap({ ...state, deleted: [{ kind: 'shift', id: 'x', at: '' }] })), 'damaged')
 })
