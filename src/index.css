@@ -72,6 +72,9 @@ a { color: var(--accent-text); }
   gap: 16px;
   animation: enter 180ms var(--ease);
 }
+/* Children keep their own height and the screen scrolls. Without this a long list shrinks to fit
+   (it has overflow: hidden), and the rows below the fold are cut off with nothing to scroll. */
+.screen > * { flex: none; }
 @keyframes enter { from { opacity: 0; transform: translateY(4px); } }
 
 .tabs {
@@ -455,6 +458,26 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 @media (min-width: 640px) {
   .screen { max-width: 640px; width: 100%; margin: 0 auto; }
   .sheet { max-width: 560px; margin: auto auto 0; }
+}
+
+/* ---------- a phone held sideways: little height, so everything packs tighter ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen { padding: calc(var(--safe-top) + 6px) 20px 12px; gap: 10px; }
+  .top { min-height: 40px; }
+  .top h1 { font-size: 20px; }
+  .top p { font-size: 13px; }
+  .tab { gap: 0; padding: 4px 0 6px; font-size: 11px; }
+  .tab svg { width: 20px; height: 20px; }
+  /* a whole month of days fits: cells become short bars instead of tall squares */
+  .cal-day { aspect-ratio: auto; min-height: 40px; padding: 4px 0 3px; }
+  .cal-hours { font-size: 10px; }
+  .cal-day.has-ot::after { bottom: 1px; width: 10px; height: 2px; }
+  /* the time wheels shrink, so the picker still fits above the keyboard */
+  .wheels, .wheel { height: 150px; }
+  .wheels::before { top: 53px; }
+  .wheel-spacer { height: 53px; }
+  .time-readout { font-size: 30px; }
+  .sheet { max-height: 96dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

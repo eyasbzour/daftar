@@ -47,8 +47,11 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
       void d.offsetHeight // commit the start position so the slide-in transitions
       place(d, '0px', 1, OPEN_MS)
       // showModal focuses the first focusable element, the close button, where a stray Space
-      // would close the sheet. Focus the marked field instead, or the sheet itself.
-      const target = d.querySelector<HTMLElement>('[data-autofocus]') ?? d.querySelector<HTMLElement>('.sheet-body')
+      // would close the sheet. Focus the marked field instead, or the sheet itself. A phone held
+      // sideways has too little height for a keyboard that opens by itself, so there the field
+      // waits for a tap.
+      const field = d.querySelector<HTMLElement>('[data-autofocus]')
+      const target = field && window.innerHeight >= 480 ? field : d.querySelector<HTMLElement>('.sheet-body')
       target?.focus({ preventScroll: true })
     } else if (open && d.open) {
       place(d, '0px', 1, OPEN_MS) // reopened while it was still sliding out
