@@ -234,6 +234,9 @@ function ExportAllSheet({ open, onClose }: { open: boolean; onClose: () => void 
   )
 }
 
+/** Keeps a phone number to its digits and the few symbols a number needs. */
+const cleanPhone = (s: string) => s.replace(/[^0-9+() -]/g, '')
+
 export function EmployeeForm({ open, emp, onClose, onCreated, onDeleted }: {
   open: boolean
   emp?: Employee
@@ -263,7 +266,7 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
     if (!name.trim()) return setError(t('emp.nameRequired'))
     const r = rate.trim() ? parseNum(rate) : undefined
     if (r !== undefined && !(r >= 0)) return setRateError(t('emp.rateInvalid'))
-    const id = saveEmployee({ id: emp?.id, name: name.trim(), phone: phone.trim() || undefined, rate: r })
+    const id = saveEmployee({ id: emp?.id, name: name.trim(), phone: cleanPhone(phone).trim() || undefined, rate: r })
     onClose()
     if (!emp) onCreated?.(id)
   }
@@ -281,7 +284,13 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
         <input value={name} data-autofocus={emp ? undefined : ''} onChange={(e) => { setName(e.target.value); setError('') }} />
       </Field>
       <Field label={t('emp.phone')} hint={t('emp.optional')}>
-        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <input
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(e) => setPhone(cleanPhone(e.target.value))}
+        />
       </Field>
       <Field label={t('emp.rate')} error={rateError} hint={settings.rate > 0 ? t('emp.rateHint', { rate: f.money(settings.rate) }) : t('emp.rateHintUnset')}>
         <input type="text" inputMode="decimal" value={rate} placeholder={settings.rate > 0 ? String(settings.rate) : undefined} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} />
