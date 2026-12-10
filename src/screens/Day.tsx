@@ -123,10 +123,10 @@ function EntryForm({ entry, date, empId, onDone, onCancel }: { entry?: Entry; da
       {mode === 'times' ? (
         <div className="row-2">
           <Field label={t('entry.start')} error={error}>
-            <TimeField value={start} onChange={(v) => { setStart(v); setError('') }} title={t('entry.start')} suggest={isToday && nowHM() < settings.dayStart ? undefined : settings.dayStart} />
+            <TimeField value={start} onChange={(v) => { setStart(v); setError('') }} title={t('entry.start')} suggest={!settings.dayStart || (isToday && nowHM() < settings.dayStart) ? undefined : settings.dayStart} />
           </Field>
           <Field label={t('entry.end')} error={endError} hint={start && end && end < start ? t('entry.overnight') : isToday ? t('entry.endHint') : undefined}>
-            <TimeField value={end} onChange={(v) => { setEnd(v); setEndError('') }} title={t('entry.end')} clearable suggest={isToday ? undefined : addHours(start || settings.dayStart, settings.dayHours)} />
+            <TimeField value={end} onChange={(v) => { setEnd(v); setEndError('') }} title={t('entry.end')} clearable suggest={isToday || !(start || settings.dayStart) ? undefined : addHours(start || settings.dayStart, settings.dayHours)} />
           </Field>
         </div>
       ) : (

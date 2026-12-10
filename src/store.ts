@@ -14,7 +14,8 @@ export type Settings = {
   lang: Lang
   theme: Theme
   weekStart: number // 0 = Sunday ... 6 = Saturday, as Date.getDay()
-  dayStart: string // "HH:MM": when work usually starts; time pickers open there for new hours
+  dayStart: string // "HH:MM" when work usually starts, or '' for no set start: time pickers open there, and later clock-ins show as late
+  lateGrace: number // minutes after dayStart before a clock-in counts as late
   clock: 12 | 24 // how times are shown and picked; stored as "HH:MM" either way
   empSort: EmpSort // the order of the Employees list
 }
@@ -52,6 +53,7 @@ const defaults: State = {
     theme: 'system',
     weekStart: 0,
     dayStart: '08:00',
+    lateGrace: 5,
     clock: 12,
     empSort: 'name',
   },
@@ -95,18 +97,12 @@ export function replaceState(next: Partial<State>): State {
 }
 
 /** Search by name, or by phone digits ignoring spaces and dashes. */
-export function matchesSearch(emp: Employee, query: string) {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return true
-  const digits = needle.replace(/\D/g, '')
-  return emp.name.toLowerCase().includes(needle) || (!!digits && !!emp.phone?.replace(/\D/g, '').includes(digits))
-}
+export { matchesSearch } from './names'
 
 /** Strict number parse that also accepts a decimal comma. Empty or junk gives NaN. */
 export const parseNum = (s: string) => (s.trim() ? Number(s.trim().replace(',', '.')) : NaN)
 
-export const sortByName = (list: Employee[], locale: string) =>
-  [...list].sort((a, b) => a.name.localeCompare(b.name, locale))
+export { sortByName } from './names'
 
 /* ---------- dates ---------- */
 

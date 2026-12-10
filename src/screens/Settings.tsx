@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react'
 import { Capacitor } from '@capacitor/core'
 import { CURRENCIES, useFmt } from '../i18n'
-import { getState, isoDate, parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
+import { addHours, getState, isoDate, parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
 import { Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
 import { Picker } from '../Picker'
 import { TimeField } from '../TimeField'
@@ -35,6 +35,38 @@ function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix }: { val
   )
 }
 
+/**
+ * The grace period, typed in minutes or hours and stored as minutes. Switching the unit keeps the
+ * number and changes what it means (1, then Hours, is an hour). Empty means none: any minute late counts.
+ */
+function GraceInput({ minutes, onCommit }: { minutes: number; onCommit: (m: number) => void }) {
+  const { t } = useFmt()
+  const [unit, setUnit] = useState<'m' | 'h'>(minutes && minutes % 60 === 0 ? 'h' : 'm')
+  const show = (m: number, u: 'm' | 'h') => (m ? String(u === 'h' ? +(m / 60).toFixed(2) : m) : '')
+  const [text, setText] = useState(show(minutes, unit))
+  const toMinutes = (s: string, u: 'm' | 'h') => (s.trim() ? Math.round(parseNum(s) * (u === 'h' ? 60 : 1)) : 0)
+  const n = toMinutes(text, unit)
+  const valid = n >= 0 && n <= 720
+  return (
+    <span className="grace">
+      <input
+        type="text"
+        inputMode="decimal"
+        value={text}
+        placeholder="0"
+        aria-invalid={!valid}
+        onChange={(e) => {
+          setText(e.target.value)
+          const v = toMinutes(e.target.value, unit)
+          if (v >= 0 && v <= 720) onCommit(v)
+        }}
+        onBlur={() => setText(show(minutes, unit))}
+      />
+      <Segmented label={t('set.graceUnit')} value={unit} onChange={(u) => { setUnit(u); const v = toMinutes(text, u); if (v >= 0 && v <= 720) onCommit(v) }} options={[['m', t('set.minutes')], ['h', t('set.hours')]]} />
+    </span>
+  )
+}
+
 export function Settings() {
   const { settings } = useStore()
   const update = useUpdate()
@@ -52,9 +84,14 @@ export function Settings() {
         <Field label={t('set.dayHours')} hint={t('set.dayHoursHint')}>
           <NumberInput value={settings.dayHours} min={0.5} max={24} suffix={t('unit.h')} onCommit={(dayHours) => saveSettings({ dayHours })} />
         </Field>
-        <Field label={t('set.dayStart')} hint={t('set.dayStartHint')}>
-          <TimeField value={settings.dayStart} onChange={(dayStart) => dayStart && saveSettings({ dayStart })} title={t('set.dayStart')} />
+        <Field label={t('set.dayStart')} hint={t(settings.dayStart ? 'set.dayStartHint' : 'set.dayStartOff')}>
+          <TimeField value={settings.dayStart} onChange={(dayStart) => saveSettings({ dayStart })} title={t('set.dayStart')} clearable suggest="08:00" placeholder={t('set.notSet')} />
         </Field>
+        {settings.dayStart && (
+          <Field label={t('set.grace')} hint={t('set.graceHint', { time: f.time(addHours(settings.dayStart, settings.lateGrace / 60)) })}>
+            <GraceInput minutes={settings.lateGrace} onCommit={(lateGrace) => saveSettings({ lateGrace })} />
+          </Field>
+        )}
         <Field label={t('set.rate')}>
           <NumberInput value={settings.rate} suffix={settings.currency} onCommit={(rate) => saveSettings({ rate })} />
         </Field>

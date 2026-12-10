@@ -76,13 +76,15 @@ const MINUTES = Array.from({ length: 60 }, (_, i) => pad(i))
  * Time input as a field-like button opening a bottom sheet with hour and minute wheels, plus an
  * AM/PM wheel on a 12-hour clock. The value is "HH:MM" (24-hour) either way.
  */
-export function TimeField({ value, onChange, title, clearable = false, suggest }: {
+export function TimeField({ value, onChange, title, clearable = false, suggest, placeholder = '--:--' }: {
   value: string
   onChange: (hm: string) => void
   title: string
   clearable?: boolean
   /** where the wheels open while the field is empty (otherwise: now) */
   suggest?: string
+  /** what the field says while empty */
+  placeholder?: string
 }) {
   const f = useFmt()
   const { t } = f
@@ -118,7 +120,7 @@ export function TimeField({ value, onChange, title, clearable = false, suggest }
   return (
     <>
       <button type="button" className="picker time-field" aria-haspopup="dialog" onClick={start}>
-        <span className={`num${value ? '' : ' muted'}`} dir={f.dir}>{value ? f.time(value) : '--:--'}</span>
+        <span className={`num${value ? '' : ' muted'}`} dir={f.dir}>{value ? f.time(value) : placeholder}</span>
         <ClockIcon size={18} aria-hidden />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>

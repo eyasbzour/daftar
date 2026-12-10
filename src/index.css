@@ -181,6 +181,10 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .field-error { font-size: 13px; color: var(--danger); }
 
 .input-suffix { position: relative; display: block; }
+/* grace period: the number, then its unit */
+.grace { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.grace input { font-variant-numeric: tabular-nums; }
+.grace .segmented button { padding: 0 12px; }
 .input-suffix input { padding-inline-end: 56px; font-variant-numeric: tabular-nums; }
 .suffix { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
 
