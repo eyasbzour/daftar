@@ -9,6 +9,7 @@ const en = {
 
   'today.empty': 'No employees yet',
   'today.emptyHint': 'Add your team, then clock them in and out from here.',
+  'cal.noPeople': 'Add people in Employees, and the hours they work fill in this month.',
   'today.onShift': '{n} on shift',
   'rate.missing': 'Hourly rate is 0, so pay shows as 0.',
   'rate.fix': 'Set rate',
@@ -244,6 +245,7 @@ const ar: Record<Key, string> = {
 
   'today.empty': 'لا يوجد موظفون بعد',
   'today.emptyHint': 'أضف فريقك، ثم سجّل دخولهم وخروجهم من هنا.',
+  'cal.noPeople': 'أضف موظفين من صفحة الموظفين، وستظهر ساعات عملهم في هذا الشهر.',
   'today.onShift': '{n} في الدوام',
   'rate.missing': 'أجر الساعة 0، لذلك يظهر الأجر 0.',
   'rate.fix': 'حدّد الأجر',

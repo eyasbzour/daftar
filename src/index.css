@@ -263,6 +263,9 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .clock-timer { font-weight: 700; font-size: 17px; color: var(--accent-text); }
 .clock-row { flex-wrap: wrap; }
 .clock-row > .btn { min-width: 112px; min-height: 48px; }
+/* a small phone: a slimmer button leaves "In since 7:55 AM" one line */
+@media (max-width: 374px) { .clock-row > .btn { min-width: 96px; padding-inline: 12px; } }
+.cal-empty { color: var(--muted); font-size: 14px; text-align: center; padding: 8px 16px; text-wrap: balance; }
 .clock-choice { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
 .clock-choice .btn { flex: 1 1 auto; }
 .clock-sub .late { display: block; }

@@ -121,12 +121,15 @@ export function Calendar() {
         </div>
       )}
 
+      {/* nobody to count yet: a line on where to start beats a ledger of zeros */}
+      {employees.length === 0 ? <p className="cal-empty">{t('cal.noPeople')}</p> : (
       <dl className="ledger ledger-4">
         <div><dt>{t('sum.hours')}</dt><dd className="num">{f.hm(sum('minutes'))}</dd></div>
         <div><dt>{t('sum.overtime')}</dt><dd className="num">{f.hm(sum('overtime'))}</dd></div>
         <div><dt>{t('sum.paid')}</dt><dd className="num">{f.money(sum('paid'))}</dd></div>
         <div className="ledger-pay"><dt>{t('sum.remaining')}</dt><dd className="num">{f.money(sum('remaining'))}</dd></div>
       </dl>
+      )}
 
       <DaySheet date={day} empId={filter || undefined} onClose={() => setDay(null)} />
     </>
