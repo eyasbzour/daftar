@@ -2,7 +2,7 @@
 <html lang="ar"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=block">
 <style>
-  /* Daftar's icon: the word دَفْتَر in Amiri (the same face as Harf OCR's حرف) on the app's green,
+  /* Daftar's icon: the word دَفْـتَر in Amiri (the same face as Harf OCR's حرف) on the app's green,
      over the faint ruled lines and margin rule of a ledger page. tools/icon/render.mjs renders
      it per mode, chosen by the URL hash:
        #icon        rounded square (legacy launcher icon, README)
@@ -41,7 +41,11 @@
   <div class="page"></div>
   <canvas></canvas>
   <script>
-    const WORD = 'دَفْتَر' // daftar: fatha on د, sukun on ف, fatha on ت
+    const WORD = 'دَفْتَر' // daftar: fatha on د, sukun on ف, fatha on ت (used for the font check)
+    // drawn in two pieces, right to left: د never joins the next letter and Amiri leaves a wide gap
+    // after it, so it is set closer by hand; a kashida (ـ) stretches the join from ف to ت
+    const PIECES = ['دَ', 'فْـتَر']
+    const GAP = 0.05 // between the pieces' ink, as a share of the font size
     const FONT = 'Amiri'
     const mode = location.hash.slice(1) || 'icon'
     document.body.className = mode
@@ -74,28 +78,40 @@
       canvas.height = H
       if (mode === 'background') return done({})
 
-      // measure the word's ink at a reference size, drawn from a known origin
+      // measure each piece's ink at a reference size, drawn from a known origin
       const ref = 200, probe = document.createElement('canvas')
-      probe.width = ref * 6
+      probe.width = ref * 8
       probe.height = ref * 3
       const p = probe.getContext('2d')
-      p.font = `700 ${ref}px ${FONT}`
-      p.direction = 'rtl'
-      p.textAlign = 'center'
-      p.textBaseline = 'alphabetic'
-      p.fillStyle = '#000'
       const ox = probe.width / 2, oy = ref * 2
-      p.fillText(WORD, ox, oy)
-      const b = inkBox(p, probe.width, probe.height)
+      const boxes = PIECES.map((text) => {
+        p.clearRect(0, 0, probe.width, probe.height)
+        p.font = `700 ${ref}px ${FONT}`
+        p.direction = 'rtl'
+        p.textAlign = 'center'
+        p.textBaseline = 'alphabetic'
+        p.fillStyle = '#000'
+        p.fillText(text, ox, oy)
+        return { text, ...inkBox(p, probe.width, probe.height) }
+      })
+      // lay them out right to left with GAP between inks; dx moves each piece from the origin
+      let cursor = 0
+      const placed = boxes.map((b) => {
+        const dx = cursor - b.x1
+        cursor -= b.w + GAP * ref
+        return { ...b, dx }
+      })
+      const x0 = Math.min(...placed.map((b) => b.x0 + b.dx)), x1 = Math.max(...placed.map((b) => b.x1 + b.dx))
+      const y0 = Math.min(...boxes.map((b) => b.y0)), y1 = Math.max(...boxes.map((b) => b.y1))
+      const b = { w: x1 - x0 + 1, h: y1 - y0 + 1 }
 
       let scale = (WIDTH[mode] * side) / b.w
       if (mode === 'foreground') {
         const halfDiag = (s) => Math.hypot((b.w * s) / 2, (b.h * s) / 2) / side
         while (halfDiag(scale) > SAFE_RADIUS) scale *= 0.98
       }
-      // where the origin goes so the ink box's centre lands on the canvas centre
-      const inkCx = (b.x0 + b.x1 + 1) / 2 - ox, inkCy = (b.y0 + b.y1 + 1) / 2 - oy
-      const x = W / 2 - inkCx * scale, y = H / 2 - inkCy * scale
+      // shift so the whole ink box's centre lands on the canvas centre
+      const inkCx = (x0 + x1 + 1) / 2, inkCy = (y0 + y1 + 1) / 2
 
       const ctx = canvas.getContext('2d')
       ctx.font = `700 ${ref * scale}px ${FONT}`
@@ -106,7 +122,9 @@
       ctx.shadowColor = 'oklch(0.22 0.06 155 / 0.45)'
       ctx.shadowBlur = side * 0.035
       ctx.shadowOffsetY = side * 0.014
-      ctx.fillText(WORD, x, y)
+      for (const piece of placed) {
+        ctx.fillText(piece.text, W / 2 + (ox + piece.dx - inkCx) * scale, H / 2 + (oy - inkCy) * scale)
+      }
       done({ ink: { w: b.w * scale / side, h: b.h * scale / side } })
     }
     function done(info) {
