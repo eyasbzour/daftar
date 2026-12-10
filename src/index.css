@@ -66,7 +66,9 @@ a { color: var(--accent-text); }
 .screen {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(var(--safe-top) + 12px) 16px 24px;
+  /* the top padding is a variable so a sticky search can pull itself up by exactly that much */
+  --screen-top: calc(var(--safe-top) + 12px);
+  padding: var(--screen-top) 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -264,10 +266,10 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 /* the search box stays at the top of the screen while the list under it scrolls */
 .sticky-search {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--screen-top, 12px));
   z-index: 3;
-  padding-block: 4px 8px;
-  margin-block: -4px -8px;
+  padding-bottom: 8px;
+  margin-bottom: -8px;
   background: var(--bg);
 }
 
@@ -471,7 +473,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 
 /* ---------- a phone held sideways: little height, so everything packs tighter ---------- */
 @media (orientation: landscape) and (max-height: 560px) {
-  .screen { padding: calc(var(--safe-top) + 6px) 20px 12px; gap: 10px; }
+  .screen { --screen-top: calc(var(--safe-top) + 6px); padding: var(--screen-top) 20px 12px; gap: 10px; }
   .top { min-height: 40px; }
   .top h1 { font-size: 20px; }
   .top p { font-size: 13px; }
