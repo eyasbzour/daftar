@@ -10,5 +10,9 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // The WebView ignores the phone's font size setting; follow it like a native app would.
+        // Changing that setting recreates the activity, so this runs again with the new scale.
+        float fontScale = getResources().getConfiguration().fontScale;
+        getBridge().getWebView().getSettings().setTextZoom(Math.round(fontScale * 100));
     }
 }

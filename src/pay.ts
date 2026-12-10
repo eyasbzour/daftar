@@ -10,10 +10,20 @@ export const toMin = (hm: string) => {
  * day is a forgotten clock-out, so it counts nothing until someone fixes it.
  */
 export function openMinutes(e: Entry, now: number): number {
-  const [y, mo, d] = e.date.split('-').map(Number)
-  const started = new Date(y, mo - 1, d).getTime() + toMin(e.start!) * 60000
-  const m = Math.floor((now - started) / 60000)
+  const m = minutesSinceStart(e, now)
   return m >= 0 && m <= 1440 ? m : 0
+}
+
+const minutesSinceStart = (e: Entry, now: number) => {
+  const [y, mo, d] = e.date.split('-').map(Number)
+  return Math.floor((now - (new Date(y, mo - 1, d).getTime() + toMin(e.start!) * 60000)) / 60000)
+}
+
+/** On the clock right now: started, not ended, and started less than a day ago. */
+export function isLive(e: Entry, now: number) {
+  if (!e.start || e.end || e.hours != null) return false
+  const m = minutesSinceStart(e, now)
+  return m >= 0 && m <= 1440
 }
 
 /**

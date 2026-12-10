@@ -73,7 +73,7 @@ export function Calendar() {
           return (
             <button key={iso} className={cls} onClick={() => setDay(iso)} aria-label={info ? `${f.date(iso)}, ${f.hm(info.minutes)}${info.ot ? `, ${t('sum.overtime')}` : ''}` : f.date(iso)}>
               <span className="cal-num">{i + 1}</span>
-              <span className="cal-hours num">{info ? f.decimalHours(info.minutes) : ''}</span>
+              <span className="cal-hours num">{info ? f.hmCompact(info.minutes) : ''}</span>
             </button>
           )
         })}

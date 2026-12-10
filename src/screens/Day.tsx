@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { PlusIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { entryMinutes } from '../pay'
-import { deleteEntry, isoDate, openEntry, parseNum, saveEntry, sortByName, useStore, type Entry } from '../store'
+import { deleteEntry, isoDate, openEntry, parseNum, restoreEntries, saveEntry, sortByName, useStore, type Entry } from '../store'
 import { Field, Segmented, Sheet, useNow } from '../ui'
 import { EmployeePicker } from '../EmployeePicker'
 import { TimeField } from '../TimeField'
+import { showToast } from '../toast'
 
 export function DaySheet({ date, empId, onClose }: { date: string | null; empId?: string; onClose: () => void }) {
   const f = useFmt()
@@ -127,7 +128,11 @@ function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string
       )}
       <div className="actions">
         {entry && (
-          <button type="button" className="btn btn-danger" onClick={() => { deleteEntry(entry.id); onDone() }}>{t('common.delete')}</button>
+          <button type="button" className="btn btn-danger" onClick={() => {
+            deleteEntry(entry.id)
+            showToast(t('toast.entryDeleted'), () => restoreEntries([entry]))
+            onDone()
+          }}>{t('common.delete')}</button>
         )}
         <span className="spacer" />
         <button type="button" className="btn btn-ghost" onClick={onDone}>{t('common.cancel')}</button>

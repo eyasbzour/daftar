@@ -131,6 +131,12 @@ const en = {
   'common.edit': 'Edit',
   'common.prev': 'Previous',
   'common.clear': 'Clear',
+  'common.undo': 'Undo',
+  'toast.entryDeleted': 'Entry deleted',
+  'toast.clockedOutAll': '{n} clocked out',
+  'today.onShiftGroup': 'On shift',
+  'today.othersGroup': 'Not on shift',
+  'today.clockOutAll': 'Clock everyone out',
   'common.search': 'Search',
   'time.now': 'Now',
   'time.hours': 'Hours',
@@ -272,6 +278,12 @@ const ar: Record<Key, string> = {
   'common.edit': 'تعديل',
   'common.prev': 'السابق',
   'common.clear': 'مسح',
+  'common.undo': 'تراجع',
+  'toast.entryDeleted': 'تم حذف السجل',
+  'toast.clockedOutAll': 'تم تسجيل خروج {n}',
+  'today.onShiftGroup': 'في الدوام',
+  'today.othersGroup': 'خارج الدوام',
+  'today.clockOutAll': 'تسجيل خروج الجميع',
   'common.search': 'بحث',
   'time.now': 'الآن',
   'time.hours': 'الساعات',
@@ -306,6 +318,13 @@ export function formatters(s: Settings) {
       if (!h) return `${m}${t('unit.m')}`
       return m ? `${h}${t('unit.h')} ${m}${t('unit.m')}` : `${h}${t('unit.h')}`
     },
+    /** f.hm without the space and minute unit, for tight spots: 3h12, 8h */
+    hmCompact: (mins: number) => {
+      const h = Math.floor(mins / 60)
+      const m = Math.round(mins % 60)
+      return m ? `${h}${t('unit.h')}${String(m).padStart(2, '0')}` : `${h}${t('unit.h')}`
+    },
+    /** Hours as a plain number for spreadsheets (3h 12m = 3.2) */
     decimalHours: (mins: number) => Math.round((mins / 60) * 100) / 100,
     day: (iso: string) => dateFmt.format(parseDate(iso)),
     date: (iso: string) => longDate.format(parseDate(iso)),

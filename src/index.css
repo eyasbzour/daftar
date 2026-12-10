@@ -352,6 +352,36 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
 .sheet-head h2 { font-size: 18px; font-weight: 700; }
 
+/* ---------- today groups ---------- */
+.today-group { display: grid; gap: 8px; }
+.today-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.today-group-head h2 { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* ---------- wordmark (the icon's دَفْـتَر, tinted by the theme through a mask) ---------- */
+.wordmark {
+  flex: none; width: 64px; height: 30px; align-self: flex-start; margin-top: 8px;
+  background: var(--accent-text);
+  -webkit-mask: url(/wordmark.png) center / contain no-repeat;
+  mask: url(/wordmark.png) center / contain no-repeat;
+}
+
+/* ---------- toast ---------- */
+.toast-host {
+  position: fixed; inset-inline: 16px; bottom: calc(var(--safe-bottom) + 80px); z-index: 20;
+  display: grid; justify-items: center; pointer-events: none;
+}
+/* inside an open sheet: pinned to the bottom of what's visible */
+.toast-host.in-sheet { position: sticky; inset: auto; bottom: 12px; margin-top: 16px; z-index: 2; }
+.toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 12px;
+  min-height: 48px; padding: 0 8px 0 16px; border-radius: var(--r);
+  background: var(--ink); color: var(--ink-text); font-size: 15px;
+  box-shadow: 0 8px 24px oklch(0.2 0.02 150 / 0.25);
+  animation: toast-in 220ms var(--ease);
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+.toast-undo { min-height: 44px; padding: 0 12px; border-radius: var(--r); font-weight: 700; color: var(--accent-soft); }
+
 /* ---------- time picker ---------- */
 .time-field .num { font-size: 17px; }
 .time-sheet { display: grid; gap: 12px; }

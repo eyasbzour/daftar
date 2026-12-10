@@ -5,6 +5,7 @@ import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@ph
 import { translator, useFmt, type Key } from './i18n'
 import { useStore } from './store'
 import { backStack, UpdateAction, updateError } from './ui'
+import { ToastHost } from './toast'
 import { checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './update'
 import { Today } from './screens/Today'
 import { Calendar } from './screens/Calendar'
@@ -67,6 +68,7 @@ export default function App() {
         {tab === 'employees' && <Employees openId={empId} setOpenId={setEmpId} />}
         {tab === 'settings' && <Settings />}
       </main>
+      <ToastHost />
       <nav className="tabs">
         {TABS.map(([id, label, Icon]) => (
           <button

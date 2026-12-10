@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isLive } from './pay'
 
 export type Lang = 'en' | 'ar'
 export type Theme = 'system' | 'light' | 'dark'
@@ -133,6 +134,28 @@ export function clockIn(empId: string) {
 /** Continue a shift that was clocked out: the entry is open again from its original start. */
 export function resumeEntry(entry: Entry) {
   saveEntry({ ...entry, end: undefined })
+}
+
+/**
+ * Clocks out everyone on the clock (shifts open for over a day are left for someone to fix) and
+ * returns the entries as they were, for Undo.
+ */
+export function clockOutAll(now = new Date()): Entry[] {
+  const live = state.entries.filter((e) => isLive(e, now.getTime()))
+  const end = nowHM(now), today = isoDate(now)
+  const ids = new Set(live.map((e) => e.id))
+  update((s) => ({
+    ...s,
+    // like clockOut: a shift clocked out in the same minute it began is dropped
+    entries: s.entries.flatMap((e) => (!ids.has(e.id) ? [e] : e.date === today && e.start === end ? [] : [{ ...e, end }])),
+  }))
+  return live
+}
+
+/** Puts entries back exactly as given (Undo): replaces ones that still exist, re-adds deleted ones. */
+export function restoreEntries(list: Entry[]) {
+  const ids = new Set(list.map((e) => e.id))
+  update((s) => ({ ...s, entries: [...s.entries.filter((e) => !ids.has(e.id)), ...list] }))
 }
 
 /** Clocking out in the same minute as clocking in is treated as a mis-tap: the empty entry is dropped. */
