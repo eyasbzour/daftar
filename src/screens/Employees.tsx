@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeftIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { rateOf, summarize } from '../pay'
@@ -21,11 +21,25 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [newId, setNewId] = useState<string | null>(null)
 
   const now = new Date()
   const from = isoDate(new Date(now.getFullYear(), now.getMonth(), 1))
   const to = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
   const shown = sortByName(employees, f.locale).filter((e) => matchesSearch(e, q))
+
+  // A new person lands somewhere in the alphabetical list, so keep the list in place and point
+  // at the row instead. A search filter would hide it, so clear the search.
+  const created = (id: string) => {
+    setQ('')
+    setNewId(id)
+  }
+  useEffect(() => {
+    if (!newId) return
+    document.getElementById(`emp-${newId}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    const timer = setTimeout(() => setNewId(null), 2600)
+    return () => clearTimeout(timer)
+  }, [newId])
 
   return (
     <>
@@ -53,7 +67,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
             {shown.map((e) => {
               const r = summarize(e, entries, settings, from, to)
               return (
-                <li key={e.id}>
+                <li key={e.id} id={`emp-${e.id}`} className={e.id === newId ? 'is-new' : undefined}>
                   <button className="emp-row" onClick={() => onOpen(e.id)}>
                     <span className="emp-main">
                       <span className="emp-name" dir="auto">{e.name}</span>
@@ -74,7 +88,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         </>
       )}
 
-      <EmployeeForm open={adding} onClose={() => setAdding(false)} onCreated={onOpen} />
+      <EmployeeForm open={adding} onClose={() => setAdding(false)} onCreated={created} />
       <ExportAllSheet open={exporting} onClose={() => setExporting(false)} />
     </>
   )

@@ -264,6 +264,12 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .emp-sub { font-size: 13px; color: var(--muted); }
 .emp-figs { display: grid; justify-items: end; font-weight: 600; }
 .emp-figs .muted { font-size: 12px; font-weight: 400; }
+/* a person just added: a green ring that fades out after a moment */
+.list > li.is-new .emp-row { animation: row-new 2.6s var(--ease) both; }
+@keyframes row-new {
+  0%, 60% { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+  100% { background: transparent; box-shadow: inset 0 0 0 2px transparent; }
+}
 
 .days .day-row { min-height: 52px; }
 .day-date { min-width: 88px; flex: none; font-weight: 500; font-size: 14px; white-space: nowrap; }
