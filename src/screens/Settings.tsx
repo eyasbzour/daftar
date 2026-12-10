@@ -2,12 +2,12 @@ import { useRef, useState } from 'react'
 import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react'
 import { Capacitor } from '@capacitor/core'
 import { CURRENCIES, useFmt } from '../i18n'
-import { getState, isoDate, parseNum, replaceState, saveSettings, useStore, type Lang, type Theme } from '../store'
-import { ConfirmSheet, Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
+import { getState, isoDate, parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
+import { Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
 import { Picker } from '../Picker'
-import { backupJson, backupName, readBackup, type ReadBackup } from '../backup'
+import { backupJson, backupName, readBackup } from '../backup'
+import { RestoreSheet, type Backup } from './Restore'
 import { shareFile, textToBase64 } from '../files'
-import { showToast } from '../toast'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../update'
 
 /** Keeps the typed text locally and stores the number only once it parses. */
@@ -121,8 +121,7 @@ export function Settings() {
 
 /**
  * Backup and restore: the whole notebook to one file and back. All data lives on the phone, so
- * this is how it is kept safe or moved to another phone. Restoring replaces everything, asks
- * first, and can be undone from the toast.
+ * this is how it is kept safe or moved between phones. Restoring merges or replaces (Restore.tsx).
  */
 function BackupSection() {
   const f = useFmt()
@@ -130,7 +129,7 @@ function BackupSection() {
   const picker = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   // the backup waiting for a yes, kept apart from whether the sheet is open so its text stays put
-  const [pending, setPending] = useState<Extract<ReadBackup, { ok: true }> | null>(null)
+  const [pending, setPending] = useState<Backup | null>(null)
   const [asking, setAsking] = useState(false)
 
   const save = async () => {
@@ -154,11 +153,6 @@ function BackupSection() {
     setAsking(true)
   }
 
-  const restore = () => {
-    if (!pending) return
-    const before = replaceState(pending.data)
-    showToast(t('data.restored'), () => replaceState(before))
-  }
 
   return (
     <section className="group">
@@ -178,15 +172,7 @@ function BackupSection() {
         onChange={(e) => { void chosen(e.target.files?.[0]); e.target.value = '' }}
       />
       {error && <span className="field-error" role="alert">{error}</span>}
-      <ConfirmSheet
-        open={asking}
-        title={t('data.restore')}
-        message={pending ? `${t('data.restoreConfirm', { date: pending.savedAt ? f.date(isoDate(new Date(pending.savedAt))) : '?' })}\n${t('data.counts', { emps: pending.employees, entries: pending.entries })}` : ''}
-        confirmLabel={t('data.restore')}
-        danger
-        onConfirm={restore}
-        onClose={() => setAsking(false)}
-      />
+      <RestoreSheet backup={pending} open={asking} onClose={() => setAsking(false)} />
     </section>
   )
 }

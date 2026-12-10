@@ -9,7 +9,7 @@ Daftar is a small Android app for tracking employee hours and working out what e
 - Employees: search by name or phone, add and edit people, and give someone their own hourly rate. Each person's page shows hours, overtime, what has been paid and what is still owed for this week, this month, last month or any date range you pick. Each day ends in a round checkbox: tap it to mark that day paid.
 - Export: Excel (a summary sheet and one sheet per employee), PDF, CSV, or a plain-text summary to send on WhatsApp or keep in notes. Every format shows which days are paid and what is still owed. You can export one employee or everyone.
 - Settings: length of the working day, hourly rate, overtime multiplier, currency, language (English, or Arabic laid out right to left), theme and the first day of the week.
-- Backup: Settings saves everything (people, time, paid days and settings) to one file you can keep or send to another phone, and restores from such a file. Restoring replaces what is on the phone, asks first, and can be undone right after.
+- Backup: Settings saves everything (people, time, paid days and settings) to one file you can keep or send to another phone. Restoring a backup either merges it into the phone or replaces everything. Merging adds what the phone doesn't have and lists every place the two differ (a person's details, a day logged differently, the same name added on both phones) with a switch to keep this phone's version or the backup's. A day paid on either phone stays paid, and the phone keeps its own settings. Either way, Undo right after puts everything back.
 
 ## How pay is calculated
 
