@@ -1,15 +1,21 @@
 # Daftar
 
-Daftar is a small Android app for tracking employee hours and working out what each person is owed. All data stays on the phone. There is no server and no account; a backup file is how you keep a copy or move to another phone.
+Daftar (دفتر, "ledger") tracks the hours your employees work and works out what each person is owed. It runs as an Android app, or in any browser at [eyasbzour.github.io/daftar](https://eyasbzour.github.io/daftar/), which an iPhone can add to its Home Screen. All data stays on the device. There is no server and no account; a backup file is how you keep a copy or move to another phone.
+
+| Today | Calendar | An employee | The clock |
+| --- | --- | --- | --- |
+| ![Today](docs/screenshots/today-en.png) | ![Calendar](docs/screenshots/calendar-en.png) | ![An employee's month](docs/screenshots/employee-en.png) | ![Picking a time](docs/screenshots/clock-en.png) |
+| ![Today in Arabic](docs/screenshots/today-ar.png) | ![Calendar in Arabic](docs/screenshots/calendar-ar.png) | ![An employee in Arabic](docs/screenshots/employee-ar.png) | ![Picking a time in Arabic](docs/screenshots/clock-ar.png) |
 
 ## What it does
 
-- Today: every employee has a Clock in / Clock out button, and anyone on shift shows a live timer.
-- Calendar: a month view with the hours logged each day. Tap a day to add, edit or delete entries, either as start and end times or as a plain number of hours. You can filter it to one employee.
-- Employees: search by name or phone, add and edit people, and give someone their own hourly rate. Each person's page shows hours, overtime, what has been paid and what is still owed for this week, this month, last month or any date range you pick. Each day ends in a round checkbox: tap it to mark that day paid.
+- Today: every employee has a Clock in / Clock out button, and anyone on shift shows a live timer. Someone who clocks in more than five minutes after work starts shows as late. Clock everyone out ends every open shift at once. Clocking in, clocking out, resuming a shift and deleting a person can all be undone from the message that follows.
+- Calendar: a month view with the hours logged each day, a tick on days everyone has been paid for, and a legend. Swipe or use the arrows to change month, and Today to come back. Tap a day to add, edit or delete entries, either as start and end times or as a plain number of hours. You can filter it to one employee.
+- Employees: search by name or phone, sort by name, by most pay this month or by who worked most recently, add and edit people, and give someone their own hourly rate. Each person's page shows hours, overtime, what has been paid and what is still owed for this week, this month, last month or any dates you pick. Each day ends in a round checkbox: tap it to mark that day paid. If a paid day's hours change, it says by how much, for example +₪45 owed or ₪30 overpaid.
+- Times: pick a time on hour and minute wheels, in a 12-hour or 24-hour clock. Adding hours opens the clock at the time work starts.
 - Export: Excel (a summary sheet and one sheet per employee), PDF, CSV, or a plain-text summary to send on WhatsApp or keep in notes. Every format shows which days are paid and what is still owed. You can export one employee or everyone.
-- Settings: length of the working day, hourly rate, overtime multiplier, currency, language (English, or Arabic laid out right to left), theme and the first day of the week.
-- Backup: Settings saves everything (people, time, paid days and settings) to one file you can keep or send to another phone. Restoring a backup either merges it into the phone or replaces everything. Merging adds what the phone doesn't have and lists every place the two differ (a person's details, a day logged differently, the same name added on both phones) with a switch to keep this phone's version or the backup's. A day paid on either phone stays paid, and the phone keeps its own settings. Either way, Undo right after puts everything back.
+- Settings: length of the working day, when work starts, hourly rate, overtime multiplier, currency, 12-hour or 24-hour clock, language (English, or Arabic laid out right to left), theme and the first day of the week.
+- Backup: Settings saves everything (people, time, paid days and settings) to one file you can keep or send to another phone. Restoring a backup either merges it into the phone or replaces everything. Merging adds what the phone doesn't have and lists every place the two differ (a person's details, a day logged differently, the same name added on both phones) with a switch to keep this phone's version or the backup's, and marks the one changed last. Something deleted on one phone is deleted on the other too, unless it was changed after the delete; then you choose. A day paid on either phone stays paid, and the phone keeps its own settings. Either way, Undo right after puts everything back.
 
 ## How pay is calculated
 
@@ -41,6 +47,10 @@ To work on the UI in a browser:
 ```
 npm run dev
 ```
+
+## Web version
+
+Every push to `main` builds the app and publishes it to GitHub Pages through `.github/workflows/pages.yml`. Turn this on once in the repository's Settings > Pages, with Source set to GitHub Actions. On an iPhone, open the page in Safari and choose Share > Add to Home Screen; it then opens full screen like an app. The web version keeps its data in the browser, so use Settings > Backup to move it between devices. It has no in-app updates: reopening the page loads the newest version.
 
 ## Releases and in-app updates
 
