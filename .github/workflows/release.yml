@@ -8,6 +8,8 @@
 #   DAFTAR_KEYSTORE_BASE64  the file ~/.daftar/daftar-release.jks, base64-encoded
 #   DAFTAR_STORE_PASSWORD   its store password
 #   DAFTAR_KEY_PASSWORD     the password of the "daftar" key inside it
+# Without them it publishes an APK signed elsewhere instead: daftar-<version>.apk from the
+# `prebuilt` branch, after checking its version matches the tag.
 name: Release
 
 on:
@@ -50,15 +52,18 @@ jobs:
           packages: platforms;android-37.0 build-tools;37.0.0
 
       - name: Signing key
+        id: key
         env:
           KEYSTORE: ${{ secrets.DAFTAR_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.DAFTAR_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.DAFTAR_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::The signing secrets are missing. See the top of .github/workflows/release.yml."
-            exit 1
+            echo "No signing secrets: publishing the prebuilt APK instead."
+            echo "mode=prebuilt" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "mode=build" >> "$GITHUB_OUTPUT"
           mkdir -p "$HOME/.daftar"
           echo "$KEYSTORE" | base64 --decode > "$HOME/.daftar/daftar-release.jks"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=daftar\nkeyPassword=%s\n' \
@@ -68,7 +73,26 @@ jobs:
       - run: npm test
 
       # the same build `npm run apk` does on a desk: web build, Capacitor sync, signed assembleRelease
-      - run: node scripts/release.mjs
+      - if: steps.key.outputs.mode == 'build'
+        run: node scripts/release.mjs
+
+      - name: Prebuilt APK
+        if: steps.key.outputs.mode == 'prebuilt'
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          git fetch --depth=1 origin prebuilt
+          mkdir -p release
+          if ! git show "FETCH_HEAD:daftar-$v.apk" > "release/daftar-$v.apk"; then
+            echo "::error::No signing secrets and no daftar-$v.apk on the prebuilt branch."
+            exit 1
+          fi
+          badging=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "release/daftar-$v.apk" | head -1)
+          echo "$badging"
+          if ! echo "$badging" | grep -q "versionName='$v'"; then
+            echo "::error::The prebuilt APK is not version $v."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "release/daftar-$v.apk" | grep SHA-256
 
       - name: Publish
         env:
