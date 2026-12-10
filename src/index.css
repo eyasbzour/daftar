@@ -60,7 +60,9 @@ a { color: var(--accent-text); }
 [dir="rtl"] .flip { transform: scaleX(-1); }
 
 /* ---------- shell ---------- */
-.app { display: grid; grid-template-rows: 1fr auto; height: 100dvh; }
+/* 100vh first: WebViews before Chrome 108 do not know dvh, and the tab bar then slides under the
+   phone's navigation bar. Newer WebViews take the dvh line, which follows the toolbar's height. */
+.app { display: grid; grid-template-rows: 1fr auto; height: 100vh; height: 100dvh; }
 .screen {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -353,6 +355,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   margin: auto 0 0;
   width: 100%;
   max-width: 100%;
+  max-height: 88vh;
   max-height: 88dvh;
   padding: 0;
   border: 0;

@@ -13,6 +13,10 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Keep the page inside the status and navigation bars. Android 15+ draws every app
+             edge to edge, so it needs to be told that this app lays itself out. -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
     </style>
 
 

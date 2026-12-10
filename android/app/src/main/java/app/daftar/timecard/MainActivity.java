@@ -1,7 +1,6 @@
 package app.daftar.timecard;
 
 import android.os.Bundle;
-import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -9,7 +8,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        // The page stays inside the status and navigation bars, which the theme asks for.
+        // Drawing under them needs safe-area numbers that some phones and old WebViews do not
+        // report, and the tab bar then ends up behind the back/home/menu buttons.
         // The WebView ignores the phone's font size setting; follow it like a native app would.
         // Changing that setting recreates the activity, so this runs again with the new scale.
         float fontScale = getResources().getConfiguration().fontScale;

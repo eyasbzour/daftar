@@ -234,8 +234,14 @@ function ExportAllSheet({ open, onClose }: { open: boolean; onClose: () => void 
   )
 }
 
-/** Keeps a phone number to its digits and the few symbols a number needs. */
-const cleanPhone = (s: string) => s.replace(/[^0-9+() -]/g, '')
+/**
+ * Keeps a phone number to its digits and the few symbols a number needs.
+ * Arabic-Indic digits (٠١٢…) and their Persian forms become plain 0-9, so a tel: link
+ * works on every phone and the number stays readable.
+ */
+const cleanPhone = (s: string) => s
+  .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) & 0xf))
+  .replace(/[^0-9+() -]/g, '')
 
 export function EmployeeForm({ open, emp, onClose, onCreated, onDeleted }: {
   open: boolean
