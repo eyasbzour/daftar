@@ -71,7 +71,7 @@ export function Calendar() {
           const info = byDay.get(iso)
           const cls = ['cal-day', info && 'has-time', info?.ot && 'has-ot', iso === today && 'is-today', iso > today && 'is-future'].filter(Boolean).join(' ')
           return (
-            <button key={iso} className={cls} onClick={() => setDay(iso)} aria-label={f.date(iso)}>
+            <button key={iso} className={cls} onClick={() => setDay(iso)} aria-label={info ? `${f.date(iso)}, ${f.hm(info.minutes)}${info.ot ? `, ${t('sum.overtime')}` : ''}` : f.date(iso)}>
               <span className="cal-num">{i + 1}</span>
               <span className="cal-hours num">{info ? f.decimalHours(info.minutes) : ''}</span>
             </button>

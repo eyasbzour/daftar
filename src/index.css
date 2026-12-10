@@ -45,6 +45,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 /* no tap delay, no text selection or callout on long-press of controls */
 button, a, [role="button"] { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 a { color: var(--accent-text); }
+/* inline links (a phone number in a subtitle) get a 44px tall hit area without moving the text */
+.top-title a { display: inline-block; padding: 12px 0; margin: -12px 0; }
 :focus-visible { outline: none; box-shadow: var(--focus); }
 
 .num { font-variant-numeric: tabular-nums; }
@@ -112,7 +114,7 @@ a { color: var(--accent-text); }
 .btn-secondary { background: var(--surface-2); color: var(--text); }
 .btn-ghost { color: var(--muted); }
 .btn-danger { color: var(--danger); padding-inline: 4px; }
-.btn-small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.btn-small { min-height: 44px; padding: 0 14px; font-size: 14px; }
 
 .icon-btn {
   display: grid;
@@ -178,7 +180,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 }
 .segmented button {
   flex: 1 0 auto;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: calc(var(--r) - 3px);
   font-size: 14px;
@@ -298,7 +300,15 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .cal-day.has-ot { background: var(--accent-soft); }
 .cal-day.has-ot .cal-hours { color: var(--accent-text); }
 .cal-day.is-today { border-color: var(--accent); }
-.cal-day.is-future { opacity: 0.5; }
+/* future days: quieter but still AA-readable (no opacity, which drops contrast below 4.5) */
+.cal-day.is-future { background: transparent; }
+.cal-day.is-future .cal-num, .cal-day.is-future .cal-hours { color: var(--muted); }
+/* overtime is marked by a shape too, not by colour alone */
+.cal-day { position: relative; }
+.cal-day.has-ot::after {
+  content: ""; position: absolute; bottom: 3px; left: 50%; width: 14px; height: 3px;
+  border-radius: 2px; background: var(--accent); transform: translateX(-50%);
+}
 .cal-day.is-today .cal-num { font-weight: 700; color: var(--accent-text); }
 
 /* ---------- day sheet ---------- */
