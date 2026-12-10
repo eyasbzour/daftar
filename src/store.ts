@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { isLive } from './pay'
+import { entryMinutes, isLive } from './pay'
 
 export type Lang = 'en' | 'ar'
 export type Theme = 'system' | 'light' | 'dark'
@@ -145,7 +145,13 @@ export function saveEmployee(emp: Omit<Employee, 'id'> & { id?: string }): strin
   return id
 }
 
-export function deleteEmployee(id: string) {
+/** What deleting a person took away, for Undo. */
+export type Removed = { employee: Employee; entries: Entry[]; paid: Payment[] }
+
+export function deleteEmployee(id: string): Removed | null {
+  const employee = state.employees.find((e) => e.id === id)
+  if (!employee) return null
+  const removed = { employee, entries: state.entries.filter((e) => e.empId === id), paid: state.paid.filter((p) => p.empId === id) }
   update((s) => ({
     ...s,
     employees: s.employees.filter((e) => e.id !== id),
@@ -154,9 +160,21 @@ export function deleteEmployee(id: string) {
     // the person's note covers their time and paid marks too
     deleted: forget(s, 'employee', [id]),
   }))
+  return removed
 }
 
-export function saveEntry(entry: Omit<Entry, 'id'> & { id?: string }) {
+/** Undoes deleteEmployee: the person comes back with their time and paid days. */
+export function restoreEmployee({ employee, entries, paid }: Removed) {
+  update((s) => ({
+    ...s,
+    employees: [...s.employees.filter((e) => e.id !== employee.id), employee],
+    entries: [...s.entries.filter((e) => e.empId !== employee.id), ...entries],
+    paid: [...s.paid.filter((p) => p.empId !== employee.id), ...paid],
+    deleted: s.deleted.filter((d) => !(d.kind === 'employee' && d.id === employee.id)),
+  }))
+}
+
+export function saveEntry(entry: Omit<Entry, 'id'> & { id?: string }): string {
   const id = entry.id ?? crypto.randomUUID()
   // an entry moved to another day or person can leave its old day empty
   update((s) => prunePaid({
@@ -165,6 +183,12 @@ export function saveEntry(entry: Omit<Entry, 'id'> & { id?: string }) {
       ? s.entries.map((e) => (e.id === id ? { ...entry, id, updatedAt: stamp() } : e))
       : [...s.entries, { ...entry, id, updatedAt: stamp() }],
   })[0])
+  return id
+}
+
+/** Undoes adding an entry (clocking in): gone as if never made, so it leaves no deletion note. */
+export function unaddEntry(id: string) {
+  update((s) => prunePaid({ ...s, entries: s.entries.filter((e) => e.id !== id) })[0])
 }
 
 /**
@@ -205,9 +229,10 @@ export function markPaid(empId: string, date: string, amount: number | null) {
 export const openEntry = (entries: Entry[], empId: string) =>
   entries.find((e) => e.empId === empId && e.start && !e.end && e.hours == null)
 
-export function clockIn(empId: string) {
+/** Returns the new entry's id, for Undo. */
+export function clockIn(empId: string): string {
   const now = new Date()
-  saveEntry({ empId, date: isoDate(now), start: nowHM(now) })
+  return saveEntry({ empId, date: isoDate(now), start: nowHM(now) })
 }
 
 /** Continue a shift that was clocked out: the entry is open again from its original start. */
@@ -246,9 +271,16 @@ export function restoreEntries(list: Entry[], payments: Payment[] = []) {
   }))
 }
 
-/** Clocking out in the same minute as clocking in is treated as a mis-tap: the empty entry is dropped. */
-export function clockOut(entry: Entry) {
+/**
+ * Clocking out in the same minute as clocking in is treated as a mis-tap: the empty entry is
+ * dropped. Returns the shift's minutes, or null when it was dropped; restoreEntries([entry]) undoes.
+ */
+export function clockOut(entry: Entry): number | null {
   const end = nowHM()
-  if (entry.date === isoDate(new Date()) && end === entry.start) deleteEntry(entry.id)
-  else saveEntry({ ...entry, end })
+  if (entry.date === isoDate(new Date()) && end === entry.start) {
+    deleteEntry(entry.id)
+    return null
+  }
+  saveEntry({ ...entry, end })
+  return entryMinutes({ ...entry, end })
 }

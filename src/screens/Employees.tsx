@@ -3,9 +3,10 @@ import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIco
 import { useFmt } from '../i18n'
 import { rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
-import { deleteEmployee, getState, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
+import { deleteEmployee, getState, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
 import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
 import { DaySheet } from './Day'
+import { showToast } from '../toast'
 
 export function Employees({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
   const { employees } = useStore()
@@ -334,9 +335,10 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
   }
   const reallyDelete = () => {
     if (!emp) return
-    deleteEmployee(emp.id)
+    const removed = deleteEmployee(emp.id)
     onClose()
     onDeleted?.()
+    if (removed) showToast(t('toast.employeeDeleted', { name: emp.name }), () => restoreEmployee(removed))
   }
 
   return (
