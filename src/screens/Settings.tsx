@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CURRENCIES, useFmt } from '../i18n'
 import { parseNum, saveSettings, useStore, type Lang, type Theme } from '../store'
 import { Field, Segmented, UpdateAction, updateError } from '../ui'
+import { Picker } from '../Picker'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../update'
 
 /** Keeps the typed text locally and stores the number only once it parses. */
@@ -52,9 +53,7 @@ export function Settings() {
           <NumberInput value={settings.otMult} min={1} max={10} suffix="×" onCommit={(otMult) => saveSettings({ otMult })} />
         </Field>
         <Field label={t('set.currency')}>
-          <select value={settings.currency} onChange={(e) => saveSettings({ currency: e.target.value })}>
-            {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          <Picker value={settings.currency} onChange={(currency) => saveSettings({ currency })} title={t('set.currency')} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </Field>
       </section>
 
@@ -67,9 +66,12 @@ export function Settings() {
           <Segmented<Theme> value={settings.theme} onChange={(theme) => saveSettings({ theme })} options={[['system', t('theme.system')], ['light', t('theme.light')], ['dark', t('theme.dark')]]} />
         </Field>
         <Field label={t('set.weekStart')}>
-          <select value={settings.weekStart} onChange={(e) => saveSettings({ weekStart: Number(e.target.value) })}>
-            {[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{dayName(d)}</option>)}
-          </select>
+          <Picker
+            value={String(settings.weekStart)}
+            onChange={(d) => saveSettings({ weekStart: Number(d) })}
+            title={t('set.weekStart')}
+            options={[0, 1, 2, 3, 4, 5, 6].map((d) => ({ value: String(d), label: dayName(d) }))}
+          />
         </Field>
       </section>
 

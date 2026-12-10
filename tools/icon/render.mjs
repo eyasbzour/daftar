@@ -1,4 +1,4 @@
-// Renders tools/icon/icon.html into every icon Daftar ships: the Android launcher icons (legacy,
+// Renders tools/icon/icon.html (the word دَفْتَر, centred on its ink) into every icon Daftar ships: the Android launcher icons (legacy,
 // round and both adaptive layers) per density, the pre-Android-12 splash screens, the web favicon
 // and docs/icon.png for the README. Uses installed Chrome (CHROME overrides the path).
 //   node tools/icon/render.mjs
@@ -37,10 +37,9 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || 'C
 for (const j of jobs) {
   const p = await browser.newPage({ viewport: { width: Math.round(j.w), height: Math.round(j.h ?? j.w) } })
   await p.goto(`${page}#${j.mode}`)
-  await p.waitForLoadState('networkidle')
-  await p.evaluate(() => document.fonts.ready)
+  await p.waitForFunction(() => document.body.dataset.ready === '1')
   // the background layer has no word, so the font is never requested there
-  const amiri = j.mode === 'background' || await p.evaluate(() => document.fonts.check('700 40px Amiri', 'دفتر'))
+  const amiri = j.mode === 'background' || await p.evaluate(() => document.fonts.check('700 40px Amiri', 'دَفْتَر'))
   if (!amiri) throw new Error('Amiri did not load (it comes from Google Fonts, so this needs internet)')
   await p.screenshot({ path: j.out, omitBackground: j.mode !== 'splash' })
   await p.close()

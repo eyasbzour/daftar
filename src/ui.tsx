@@ -85,8 +85,10 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
 
     const onStart = (e: TouchEvent) => {
       if (e.touches.length > 1 || !d.open) return
-      if ((e.target as Element).closest('dialog') !== d) return // a sheet opened from inside this one
-      fromGrab = !!(e.target as Element).closest('.sheet-grab')
+      const target = e.target as Element
+      if (target.closest('dialog') !== d) return // a sheet opened from inside this one
+      if (target.closest('[data-no-drag]')) return // e.g. a time wheel, which scrolls itself
+      fromGrab = !!target.closest('.sheet-grab')
       if (!fromGrab && d.scrollTop > 0) return // content is scrolled: let it scroll
       phase = 'maybe'
       startY = lastY = e.touches[0].clientY

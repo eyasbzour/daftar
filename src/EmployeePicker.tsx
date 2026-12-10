@@ -1,65 +1,34 @@
-import { useState } from 'react'
-import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react'
 import { useFmt } from './i18n'
 import { matchesSearch, sortByName, type Employee } from './store'
-import { SearchField, Sheet } from './ui'
+import { Picker, type Option } from './Picker'
 
-/**
- * Replaces a <select> of employees: a button that opens a bottom sheet with a pinned search box
- * and the matching people scrolling under it. value '' means "all employees" when allowAll is set.
- */
-export function EmployeePicker({ value, onChange, people, allowAll = false, title }: {
+/** Employee choice with search (name or phone). value '' means "all employees" when allowAll is set. */
+export function EmployeePicker({ value, onChange, people, allowAll = false, title, className }: {
   value: string
   onChange: (id: string) => void
   people: Employee[]
   allowAll?: boolean
   title: string
+  className?: string
 }) {
   const { t, locale } = useFmt()
-  const [open, setOpen] = useState(false)
-  const [q, setQ] = useState('')
   const sorted = sortByName(people, locale)
-  const shown = sorted.filter((e) => matchesSearch(e, q))
-  const selected = people.find((e) => e.id === value)
-  const pick = (id: string) => {
-    onChange(id)
-    setOpen(false)
-  }
-
-  const search = (
-    <div className="picker-search">
-      {/* a long list opens with the keyboard ready; a short one stays fully visible */}
-      <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} autoFocus={sorted.length > 8} />
-    </div>
-  )
-
+  const byId = new Map(sorted.map((e) => [e.id, e]))
+  const options: Option[] = [
+    ...(allowAll ? [{ value: '', label: t('cal.all') }] : []),
+    ...sorted.map((e) => ({ value: e.id, label: e.name })),
+  ]
   return (
-    <>
-      <button type="button" className="picker" aria-haspopup="dialog" onClick={() => { setQ(''); setOpen(true) }}>
-        <span>{selected?.name ?? (allowAll ? t('cal.all') : '')}</span>
-        <CaretDownIcon size={18} aria-hidden />
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={title} toolbar={search}>
-        <ul className="picker-list" role="listbox" aria-label={title}>
-          {allowAll && !q.trim() && (
-            <li>
-              <button type="button" role="option" aria-selected={value === ''} onClick={() => pick('')}>
-                <span>{t('cal.all')}</span>
-                {value === '' && <CheckIcon size={20} weight="bold" />}
-              </button>
-            </li>
-          )}
-          {shown.map((e) => (
-            <li key={e.id}>
-              <button type="button" role="option" aria-selected={e.id === value} onClick={() => pick(e.id)}>
-                <span>{e.name}</span>
-                {e.id === value && <CheckIcon size={20} weight="bold" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q: q.trim() })}</p>}
-      </Sheet>
-    </>
+    <Picker
+      value={value}
+      options={options}
+      onChange={onChange}
+      title={title}
+      className={className}
+      searchable
+      searchPlaceholder={t('emp.search')}
+      // while searching, "All employees" is hidden and people match by name or phone
+      filter={(o, q) => (o.value === '' ? false : matchesSearch(byId.get(o.value)!, q))}
+    />
   )
 }

@@ -23,6 +23,7 @@ const en = {
 
   'cal.all': 'All employees',
   'day.empty': 'Nothing logged on this day.',
+  'day.future': "This day hasn't come yet, so no time can be logged on it.",
   'day.add': 'Add entry',
   'day.total': 'Total',
 
@@ -130,6 +131,11 @@ const en = {
   'common.edit': 'Edit',
   'common.prev': 'Previous',
   'common.clear': 'Clear',
+  'common.search': 'Search',
+  'time.now': 'Now',
+  'time.hours': 'Hours',
+  'time.minutes': 'Minutes',
+  'common.done': 'Done',
   'common.next': 'Next',
 }
 
@@ -158,6 +164,7 @@ const ar: Record<Key, string> = {
 
   'cal.all': 'كل الموظفين',
   'day.empty': 'لا شيء مسجّل في هذا اليوم.',
+  'day.future': 'هذا اليوم لم يأتِ بعد، فلا يمكن تسجيل وقت فيه.',
   'day.add': 'إضافة سجل',
   'day.total': 'المجموع',
 
@@ -265,6 +272,11 @@ const ar: Record<Key, string> = {
   'common.edit': 'تعديل',
   'common.prev': 'السابق',
   'common.clear': 'مسح',
+  'common.search': 'بحث',
+  'time.now': 'الآن',
+  'time.hours': 'الساعات',
+  'time.minutes': 'الدقائق',
+  'common.done': 'تم',
   'common.next': 'التالي',
 }
 

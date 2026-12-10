@@ -3,8 +3,9 @@ import { PlusIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { entryMinutes } from '../pay'
 import { deleteEntry, isoDate, openEntry, parseNum, saveEntry, sortByName, useStore, type Entry } from '../store'
-import { Field, Segmented, Sheet } from '../ui'
+import { Field, Segmented, Sheet, useNow } from '../ui'
 import { EmployeePicker } from '../EmployeePicker'
+import { TimeField } from '../TimeField'
 
 export function DaySheet({ date, empId, onClose }: { date: string | null; empId?: string; onClose: () => void }) {
   const f = useFmt()
@@ -20,6 +21,7 @@ function DayBody({ date, empId }: { date: string; empId?: string }) {
   const f = useFmt()
   const { t } = f
   const [editing, setEditing] = useState<Entry | 'new' | null>(null)
+  useNow(60_000) // a shift on the clock keeps counting
 
   if (editing) {
     return <EntryForm entry={editing === 'new' ? undefined : editing} date={date} empId={empId} onDone={() => setEditing(null)} />
@@ -27,14 +29,16 @@ function DayBody({ date, empId }: { date: string; empId?: string }) {
 
   const dayEntries = entries.filter((e) => e.date === date && (!empId || e.empId === empId))
   // one entry per employee per day from here: only people without an entry can be added
-  const canAdd = employees.some((e) => (!empId || e.id === empId) && !entries.some((x) => x.empId === e.id && x.date === date))
+  const isFuture = date > isoDate(new Date()) // time can't be logged before the day comes
+  const canAdd = !isFuture && employees.some((e) => (!empId || e.id === empId) && !entries.some((x) => x.empId === e.id && x.date === date))
   const groups = sortByName(employees, f.locale)
     .map((emp) => ({ emp, list: dayEntries.filter((e) => e.empId === emp.id).sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')) }))
     .filter((g) => g.list.length)
 
   return (
     <div className="stack">
-      {groups.length === 0 && <p className="muted">{t('day.empty')}</p>}
+      {isFuture && <p className="notice-plain">{t('day.future')}</p>}
+      {groups.length === 0 && !isFuture && <p className="muted">{t('day.empty')}</p>}
       {groups.map(({ emp, list }) => {
         const total = list.reduce((n, e) => n + entryMinutes(e), 0)
         const ot = total - Math.min(total, settings.dayHours * 60)
@@ -78,6 +82,7 @@ function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string
   const isToday = date === isoDate(new Date())
 
   const save = () => {
+    if (date > isoDate(new Date())) return setError(t('day.future'))
     if (taken.has(emp) && emp !== entry?.empId) return setError(t('entry.duplicate'))
     if (mode === 'times') {
       if (!start) return setError(t('entry.invalid'))
@@ -109,10 +114,10 @@ function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string
       {mode === 'times' ? (
         <div className="row-2">
           <Field label={t('entry.start')} error={error}>
-            <input type="time" value={start} onChange={(e) => { setStart(e.target.value); setError('') }} />
+            <TimeField value={start} onChange={(v) => { setStart(v); setError('') }} title={t('entry.start')} />
           </Field>
           <Field label={t('entry.end')} error={endError} hint={start && end && end < start ? t('entry.overnight') : isToday ? t('entry.endHint') : undefined}>
-            <input type="time" value={end} onChange={(e) => { setEnd(e.target.value); setEndError('') }} />
+            <TimeField value={end} onChange={(v) => { setEnd(v); setEndError('') }} title={t('entry.end')} clearable />
           </Field>
         </div>
       ) : (

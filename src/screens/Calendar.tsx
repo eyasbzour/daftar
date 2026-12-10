@@ -4,10 +4,12 @@ import { useFmt } from '../i18n'
 import { entryMinutes, summarize } from '../pay'
 import { isoDate, useStore } from '../store'
 import { EmployeePicker } from '../EmployeePicker'
+import { useNow } from '../ui'
 import { DaySheet } from './Day'
 
 export function Calendar() {
   const { employees, entries, settings } = useStore()
+  useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
   const { t } = f
   const [month, setMonth] = useState(() => {
@@ -58,7 +60,7 @@ export function Calendar() {
       </header>
 
       {employees.length > 0 && (
-        <EmployeePicker value={filter} onChange={setFilter} people={employees} allowAll title={t('entry.employee')} />
+        <EmployeePicker value={filter} onChange={setFilter} people={employees} allowAll title={t('entry.employee')} className="picker-filter" />
       )}
 
       <div className="cal" role="grid">
@@ -67,7 +69,7 @@ export function Calendar() {
         {Array.from({ length: daysInMonth }, (_, i) => {
           const iso = isoDate(new Date(y, m, i + 1))
           const info = byDay.get(iso)
-          const cls = ['cal-day', info && 'has-time', info?.ot && 'has-ot', iso === today && 'is-today'].filter(Boolean).join(' ')
+          const cls = ['cal-day', info && 'has-time', info?.ot && 'has-ot', iso === today && 'is-today', iso > today && 'is-future'].filter(Boolean).join(' ')
           return (
             <button key={iso} className={cls} onClick={() => setDay(iso)} aria-label={f.date(iso)}>
               <span className="cal-num">{i + 1}</span>

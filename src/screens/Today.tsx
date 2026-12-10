@@ -1,14 +1,10 @@
 import { useState } from 'react'
 import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
-import { entryMinutes, toMin } from '../pay'
-import { clockIn, clockOut, isoDate, openEntry, parseDate, resumeEntry, sortByName, useStore, type Entry } from '../store'
+import { entryMinutes } from '../pay'
+import { clockIn, clockOut, isoDate, openEntry, resumeEntry, sortByName, useStore } from '../store'
 import { Empty, useNow } from '../ui'
 import { EmployeeForm } from './Employees'
-
-/** Minutes since an open entry started, crossing midnight if needed. */
-const liveMinutes = (e: Entry, now: Date) =>
-  Math.max(0, Math.floor((now.getTime() - parseDate(e.date).getTime()) / 60000) - toMin(e.start!))
 
 export function Today({ goSettings }: { goSettings: () => void }) {
   const { employees, entries, settings } = useStore()
@@ -50,7 +46,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
           {people.map((emp) => {
             const open = openEntry(entries, emp.id)
             const done = entries.filter((e) => e.empId === emp.id && e.date === today && e !== open).reduce((n, e) => n + entryMinutes(e), 0)
-            const worked = done + (open ? liveMinutes(open, now) : 0)
+            const worked = done + (open ? entryMinutes(open, now.getTime()) : 0)
             // the latest timed shift already clocked out today, which "Resume" reopens
             const last = entries
               .filter((e) => e.empId === emp.id && e.date === today && e.start && e.end)

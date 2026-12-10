@@ -5,10 +5,26 @@ export const toMin = (hm: string) => {
   return h * 60 + m
 }
 
-/** Worked minutes of one entry. An end before the start means the shift ran past midnight. */
-export function entryMinutes(e: Entry): number {
+/**
+ * Minutes of a shift still on the clock, from its start until `now`. A shift open for more than a
+ * day is a forgotten clock-out, so it counts nothing until someone fixes it.
+ */
+export function openMinutes(e: Entry, now: number): number {
+  const [y, mo, d] = e.date.split('-').map(Number)
+  const started = new Date(y, mo - 1, d).getTime() + toMin(e.start!) * 60000
+  const m = Math.floor((now - started) / 60000)
+  return m >= 0 && m <= 1440 ? m : 0
+}
+
+/**
+ * Worked minutes of one entry: its hours, its start to end (an end before the start ran past
+ * midnight), or for a shift still on the clock, the time so far. Every screen and export counts
+ * through this, so they always agree.
+ */
+export function entryMinutes(e: Entry, now = Date.now()): number {
   if (e.hours != null) return Math.round(e.hours * 60)
-  if (!e.start || !e.end) return 0
+  if (!e.start) return 0
+  if (!e.end) return openMinutes(e, now)
   const m = toMin(e.end) - toMin(e.start)
   return m < 0 ? m + 1440 : m
 }
@@ -21,7 +37,7 @@ export type DayRow = { date: string; entries: Entry[]; minutes: number; regular:
 export type Summary = { days: DayRow[]; minutes: number; regular: number; overtime: number; pay: number; rate: number }
 
 /** Per-day split: minutes up to the working day are regular, the rest is overtime at rate x multiplier. */
-export function summarize(emp: Employee, entries: Entry[], s: Settings, from: string, to: string): Summary {
+export function summarize(emp: Employee, entries: Entry[], s: Settings, from: string, to: string, now = Date.now()): Summary {
   const rate = rateOf(emp, s)
   const dayCap = Math.round(s.dayHours * 60)
   const byDay = new Map<string, Entry[]>()
@@ -32,7 +48,7 @@ export function summarize(emp: Employee, entries: Entry[], s: Settings, from: st
   const days = [...byDay]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, es]): DayRow => {
-      const minutes = es.reduce((n, e) => n + entryMinutes(e), 0)
+      const minutes = es.reduce((n, e) => n + entryMinutes(e, now), 0)
       const regular = Math.min(minutes, dayCap)
       const overtime = minutes - regular
       const pay = money((regular / 60) * rate + (overtime / 60) * rate * s.otMult)

@@ -4,7 +4,7 @@ import { useFmt } from '../i18n'
 import { rateOf, summarize } from '../pay'
 import type { Period } from '../export'
 import { deleteEmployee, getState, isoDate, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { Empty, Field, PeriodPicker, SearchField, Sheet, usePeriod } from '../ui'
+import { Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
 import { DaySheet } from './Day'
 
 export function Employees({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
@@ -15,6 +15,7 @@ export function Employees({ openId, setOpenId }: { openId: string | null; setOpe
 
 function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const { employees, entries, settings } = useStore()
+  useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
   const { t } = f
   const [q, setQ] = useState('')
@@ -81,6 +82,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
 
 function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) {
   const { entries, settings } = useStore()
+  useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
   const { t } = f
   const period = usePeriod()

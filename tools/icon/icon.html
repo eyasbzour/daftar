@@ -2,15 +2,16 @@
 <html lang="ar"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=block">
 <style>
-  /* Daftar's icon: the word دفتر in Amiri (the same face as Harf OCR's حرف) on the app's green,
+  /* Daftar's icon: the word دَفْتَر in Amiri (the same face as Harf OCR's حرف) on the app's green,
      over the faint ruled lines and margin rule of a ledger page. tools/icon/render.mjs renders
      it per mode, chosen by the URL hash:
        #icon        rounded square (legacy launcher icon, README)
        #round       circle (legacy round launcher icon)
        #background  full-bleed page, no word (adaptive icon background layer)
-       #foreground  word only, sized for the adaptive icon safe zone
+       #foreground  word only, inside the adaptive icon safe zone
        #splash      page with the word, any aspect ratio (pre-Android-12 splash)
-     Sizes are in vmin so one layout serves every density. */
+     The word is drawn on a canvas and centred on its measured ink (letters and harakat), not on
+     the font's line box, which carries extra room for marks and would sit it off-centre. */
   html, body { margin: 0; width: 100vw; height: 100vh; background: transparent; overflow: hidden; }
   .page {
     position: absolute; inset: 0; overflow: hidden;
@@ -27,27 +28,91 @@
     content: ""; position: absolute; top: 0; bottom: 0; right: 15%; width: 1vmin;
     background: oklch(0.84 0.12 78 / 0.6);
   }
-  .word {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    color: oklch(0.975 0.01 150);
-    font: 700 47vmin/1 "Amiri", serif;
-    text-shadow: 0 1.4vmin 3.5vmin oklch(0.22 0.06 155 / 0.45);
-  }
-  .word span { transform: translate(-1.5vmin, -4vmin); }
+  canvas { position: absolute; inset: 0; }
 
   body.icon .page { border-radius: 22%; }
   body.round .page { border-radius: 50%; }
-  body.background .word { display: none; }
   /* launchers crop the adaptive layers to the middle 72 of 108 units (16.7% each side), so the rule moves in */
   body.background .page::after { right: 26%; }
   body.foreground .page { display: none; }
-  /* adaptive icons show the middle 72 of 108 units, masked to a circle on many launchers */
-  body.foreground .word { font-size: 29vmin; }
-  body.splash .word { font-size: 24vmin; }
   body.splash .page::after { display: none; }
 </style></head>
 <body>
   <div class="page"></div>
-  <div class="word"><span>دفتر</span></div>
-  <script>document.body.className = location.hash.slice(1) || 'icon'</script>
+  <canvas></canvas>
+  <script>
+    const WORD = 'دَفْتَر' // daftar: fatha on د, sukun on ف, fatha on ت
+    const FONT = 'Amiri'
+    const mode = location.hash.slice(1) || 'icon'
+    document.body.className = mode
+
+    // ink width as a share of the shorter side
+    const WIDTH = { icon: 0.6, round: 0.56, foreground: 0.44, splash: 0.34 }
+    // adaptive icons keep a 66-unit circle of 108 always visible: radius 0.305 of the side
+    const SAFE_RADIUS = 0.29
+
+    /** Bounding box of the drawn pixels on a canvas. */
+    function inkBox(ctx, w, h) {
+      const data = ctx.getImageData(0, 0, w, h).data
+      let x0 = w, y0 = h, x1 = -1, y1 = -1
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 8) {
+          if (x < x0) x0 = x
+          if (x > x1) x1 = x
+          if (y < y0) y0 = y
+          if (y > y1) y1 = y
+        }
+      }
+      return { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+    }
+
+    async function draw() {
+      await document.fonts.load(`700 100px ${FONT}`, WORD)
+      const W = innerWidth, H = innerHeight, side = Math.min(W, H)
+      const canvas = document.querySelector('canvas')
+      canvas.width = W
+      canvas.height = H
+      if (mode === 'background') return done({})
+
+      // measure the word's ink at a reference size, drawn from a known origin
+      const ref = 200, probe = document.createElement('canvas')
+      probe.width = ref * 6
+      probe.height = ref * 3
+      const p = probe.getContext('2d')
+      p.font = `700 ${ref}px ${FONT}`
+      p.direction = 'rtl'
+      p.textAlign = 'center'
+      p.textBaseline = 'alphabetic'
+      p.fillStyle = '#000'
+      const ox = probe.width / 2, oy = ref * 2
+      p.fillText(WORD, ox, oy)
+      const b = inkBox(p, probe.width, probe.height)
+
+      let scale = (WIDTH[mode] * side) / b.w
+      if (mode === 'foreground') {
+        const halfDiag = (s) => Math.hypot((b.w * s) / 2, (b.h * s) / 2) / side
+        while (halfDiag(scale) > SAFE_RADIUS) scale *= 0.98
+      }
+      // where the origin goes so the ink box's centre lands on the canvas centre
+      const inkCx = (b.x0 + b.x1 + 1) / 2 - ox, inkCy = (b.y0 + b.y1 + 1) / 2 - oy
+      const x = W / 2 - inkCx * scale, y = H / 2 - inkCy * scale
+
+      const ctx = canvas.getContext('2d')
+      ctx.font = `700 ${ref * scale}px ${FONT}`
+      ctx.direction = 'rtl'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillStyle = 'oklch(0.975 0.01 150)'
+      ctx.shadowColor = 'oklch(0.22 0.06 155 / 0.45)'
+      ctx.shadowBlur = side * 0.035
+      ctx.shadowOffsetY = side * 0.014
+      ctx.fillText(WORD, x, y)
+      done({ ink: { w: b.w * scale / side, h: b.h * scale / side } })
+    }
+    function done(info) {
+      document.body.dataset.info = JSON.stringify(info)
+      document.body.dataset.ready = '1'
+    }
+    draw()
+  </script>
 </body></html>
