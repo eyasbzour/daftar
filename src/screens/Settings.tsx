@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react'
+import { Capacitor } from '@capacitor/core'
 import { CURRENCIES, useFmt } from '../i18n'
 import { getState, isoDate, parseNum, replaceState, saveSettings, useStore, type Lang, type Theme } from '../store'
 import { ConfirmSheet, Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
@@ -94,7 +95,8 @@ export function Settings() {
             {updateError(update, t) && <span className="field-error">{updateError(update, t)}</span>}
             {updateHint(update, t) && <span className="field-hint">{updateHint(update, t)}</span>}
           </div>
-          {update.status === 'available' || update.status === 'downloading'
+          {/* the web version has nothing to install: it is the latest every time it loads */}
+          {!Capacitor.isNativePlatform() ? null : update.status === 'available' || update.status === 'downloading'
             ? <UpdateAction state={update} />
             : (
               <button className="btn btn-secondary btn-small" disabled={update.status === 'checking'} onClick={() => void checkForUpdate()}>

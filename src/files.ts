@@ -9,10 +9,22 @@ export async function shareFile(name: string, base64: string, mime: string) {
     await Share.share({ title: name, files: [uri] })
     return
   }
+  // In a browser: the share sheet where it takes files (an iPhone: Save to Files, AirDrop,
+  // WhatsApp), else a plain download.
+  const bin = atob(base64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  const file = new File([bytes], name, { type: mime })
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: name })
+    return
+  }
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
-  a.href = `data:${mime};base64,${base64}`
+  a.href = url
   a.download = name
   a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 /** UTF-8 text as base64, for text files with Arabic in them. */

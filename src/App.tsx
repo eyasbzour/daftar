@@ -51,10 +51,11 @@ export default function App() {
     return () => void sub.then((s) => s.remove())
   }, [])
 
-  // update check on launch, and again when the app returns to the foreground after a while
+  // update check on launch, and again when the app returns to the foreground after a while. Only
+  // the Android app: updates are APKs, and the web version is always the latest when it loads.
   useEffect(() => {
-    void checkForUpdate({ quiet: true })
     if (!Capacitor.isNativePlatform()) return
+    void checkForUpdate({ quiet: true })
     const sub = CapApp.addListener('resume', checkIfStale)
     return () => void sub.then((s) => s.remove())
   }, [])
