@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { ArrowLeftIcon, FileXlsIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { rateOf, summarize } from '../pay'
 import type { Period } from '../export'
-import { deleteEmployee, getState, isoDate, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { Empty, Field, PeriodPicker, Sheet, usePeriod } from '../ui'
+import { deleteEmployee, getState, isoDate, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
+import { Empty, Field, PeriodPicker, SearchField, Sheet, usePeriod } from '../ui'
 import { DaySheet } from './Day'
 
 export function Employees({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
@@ -24,10 +24,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const now = new Date()
   const from = isoDate(new Date(now.getFullYear(), now.getMonth(), 1))
   const to = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
-  const needle = q.trim().toLowerCase()
-  const digits = needle.replace(/\D/g, '')
-  const shown = sortByName(employees, f.locale).filter((e) =>
-    !needle || e.name.toLowerCase().includes(needle) || (!!digits && !!e.phone?.replace(/\D/g, '').includes(digits)))
+  const shown = sortByName(employees, f.locale).filter((e) => matchesSearch(e, q))
 
   return (
     <>
@@ -49,10 +46,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         />
       ) : (
         <>
-          <label className="search">
-            <MagnifyingGlassIcon size={18} aria-hidden />
-            <input type="search" placeholder={t('emp.search')} aria-label={t('emp.search')} value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
+          <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} />
           {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q })}</p>}
           {shown.length > 0 && <ul className="list">
             {shown.map((e) => {

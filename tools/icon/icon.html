@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=block">
+<style>
+  /* Daftar's icon: the word دفتر in Amiri (the same face as Harf OCR's حرف) on the app's green,
+     over the faint ruled lines and margin rule of a ledger page. tools/icon/render.mjs renders
+     it per mode, chosen by the URL hash:
+       #icon        rounded square (legacy launcher icon, README)
+       #round       circle (legacy round launcher icon)
+       #background  full-bleed page, no word (adaptive icon background layer)
+       #foreground  word only, sized for the adaptive icon safe zone
+       #splash      page with the word, any aspect ratio (pre-Android-12 splash)
+     Sizes are in vmin so one layout serves every density. */
+  html, body { margin: 0; width: 100vw; height: 100vh; background: transparent; overflow: hidden; }
+  .page {
+    position: absolute; inset: 0; overflow: hidden;
+    background:
+      radial-gradient(110% 85% at 18% 0%, oklch(0.57 0.13 152) 0%, transparent 62%),
+      oklch(0.40 0.105 155);
+  }
+  .page::before { /* ruled lines */
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(to bottom, transparent 0 10.4vmin, oklch(0.98 0.01 150 / 0.10) 10.4vmin 11.1vmin);
+    background-position: 0 3.4vmin;
+  }
+  .page::after { /* margin rule, on the right as in an Arabic ledger */
+    content: ""; position: absolute; top: 0; bottom: 0; right: 15%; width: 1vmin;
+    background: oklch(0.84 0.12 78 / 0.6);
+  }
+  .word {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: oklch(0.975 0.01 150);
+    font: 700 47vmin/1 "Amiri", serif;
+    text-shadow: 0 1.4vmin 3.5vmin oklch(0.22 0.06 155 / 0.45);
+  }
+  .word span { transform: translate(-1.5vmin, -4vmin); }
+
+  body.icon .page { border-radius: 22%; }
+  body.round .page { border-radius: 50%; }
+  body.background .word { display: none; }
+  /* launchers crop the adaptive layers to the middle 72 of 108 units (16.7% each side), so the rule moves in */
+  body.background .page::after { right: 26%; }
+  body.foreground .page { display: none; }
+  /* adaptive icons show the middle 72 of 108 units, masked to a circle on many launchers */
+  body.foreground .word { font-size: 29vmin; }
+  body.splash .word { font-size: 24vmin; }
+  body.splash .page::after { display: none; }
+</style></head>
+<body>
+  <div class="page"></div>
+  <div class="word"><span>دفتر</span></div>
+  <script>document.body.className = location.hash.slice(1) || 'icon'</script>
+</body></html>

@@ -59,6 +59,14 @@ export function useStore() {
 
 export const getState = () => state
 
+/** Search by name, or by phone digits ignoring spaces and dashes. */
+export function matchesSearch(emp: Employee, query: string) {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  const digits = needle.replace(/\D/g, '')
+  return emp.name.toLowerCase().includes(needle) || (!!digits && !!emp.phone?.replace(/\D/g, '').includes(digits))
+}
+
 /** Strict number parse that also accepts a decimal comma. Empty or junk gives NaN. */
 export const parseNum = (s: string) => (s.trim() ? Number(s.trim().replace(',', '.')) : NaN)
 

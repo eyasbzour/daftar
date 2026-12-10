@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { entryMinutes, summarize } from '../pay'
-import { isoDate, sortByName, useStore } from '../store'
+import { isoDate, useStore } from '../store'
+import { EmployeePicker } from '../EmployeePicker'
 import { DaySheet } from './Day'
 
 export function Calendar() {
@@ -57,10 +58,7 @@ export function Calendar() {
       </header>
 
       {employees.length > 0 && (
-        <select className="filter" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('entry.employee')}>
-          <option value="">{t('cal.all')}</option>
-          {sortByName(employees, f.locale).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-        </select>
+        <EmployeePicker value={filter} onChange={setFilter} people={employees} allowAll title={t('entry.employee')} />
       )}
 
       <div className="cal" role="grid">

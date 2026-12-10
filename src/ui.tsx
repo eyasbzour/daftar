@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { XIcon } from '@phosphor-icons/react'
+import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
 import { useFmt } from './i18n'
 import { isoDate, useStore } from './store'
 import type { Period } from './export'
@@ -8,34 +8,150 @@ import { installUpdate, type UpdateState } from './update'
 /* Android back button: open sheets register a closer here; App pops the newest first. */
 export const backStack: (() => void)[] = []
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+const DRAWER_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)' // iOS-like drawer curve
+const OPEN_MS = 500
+const CLOSE_MS = 280
+
+/** Moves the sheet and fades its backdrop with it (the backdrop reads --fade). */
+function place(d: HTMLDialogElement, y: string, fade: number, ms = 0) {
+  d.style.transition = ms ? `transform ${ms}ms ${DRAWER_EASE}` : 'none'
+  d.style.setProperty('--fade-ms', `${ms}ms`)
+  d.style.transform = `translateY(${y})`
+  d.style.setProperty('--fade', String(fade))
+}
+
+/**
+ * Bottom sheet on a native <dialog>. Closes with its X, the backdrop, Esc, Android back, or by
+ * dragging down: from the grab bar at any time, from anywhere once its content is scrolled to the
+ * top. `toolbar` stays pinned under the title (a picker's search box).
+ */
+export function Sheet({ open, onClose, title, toolbar, children }: {
+  open: boolean
+  onClose: () => void
+  title: string
+  toolbar?: ReactNode
+  children: ReactNode
+}) {
   const ref = useRef<HTMLDialogElement>(null)
+  const closeRef = useRef(onClose)
+  const [closing, setClosing] = useState(false)
   const { t } = useFmt()
+  useEffect(() => { closeRef.current = onClose }, [onClose])
+
+  // open and close, animated
   useEffect(() => {
     const d = ref.current!
     if (open && !d.open) {
       d.showModal()
+      place(d, '100%', 0)
+      void d.offsetHeight // commit the start position so the slide-in transitions
+      place(d, '0px', 1, OPEN_MS)
       // showModal focuses the first focusable element, the close button, where a stray Space
       // would close the sheet. Focus the marked field instead, or the sheet itself.
       const target = d.querySelector<HTMLElement>('[data-autofocus]') ?? d.querySelector<HTMLElement>('.sheet-body')
-      target?.focus()
+      target?.focus({ preventScroll: true })
+    } else if (open && d.open) {
+      place(d, '0px', 1, OPEN_MS) // reopened while it was still sliding out
+      setClosing(false)
     }
-    if (!open && d.open) d.close()
+    if (!open && d.open) {
+      setClosing(true)
+      place(d, '100%', 0, CLOSE_MS)
+      const id = setTimeout(() => {
+        d.close()
+        d.removeAttribute('style')
+        setClosing(false)
+      }, CLOSE_MS)
+      return () => clearTimeout(id)
+    }
+  }, [open])
+
+  // Android back closes the newest sheet first
+  useEffect(() => {
     if (!open) return
-    backStack.push(onClose)
+    const close = () => closeRef.current()
+    backStack.push(close)
     return () => {
-      const i = backStack.indexOf(onClose)
+      const i = backStack.indexOf(close)
       if (i >= 0) backStack.splice(i, 1)
     }
-  }, [open, onClose])
+  }, [open])
+
+  // drag down to close (touch)
+  useEffect(() => {
+    const d = ref.current!
+    let phase: 'idle' | 'maybe' | 'drag' = 'idle'
+    let fromGrab = false, startY = 0, lastY = 0, lastT = 0, dy = 0, velocity = 0
+
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length > 1 || !d.open) return
+      if ((e.target as Element).closest('dialog') !== d) return // a sheet opened from inside this one
+      fromGrab = !!(e.target as Element).closest('.sheet-grab')
+      if (!fromGrab && d.scrollTop > 0) return // content is scrolled: let it scroll
+      phase = 'maybe'
+      startY = lastY = e.touches[0].clientY
+      lastT = performance.now()
+      dy = velocity = 0
+    }
+    const onMove = (e: TouchEvent) => {
+      if (phase === 'idle') return
+      const y = e.touches[0].clientY
+      dy = y - startY
+      if (phase === 'maybe') {
+        // the grab bar drags both ways (upwards with resistance); content only downwards from its top
+        if ((dy > 6 && (fromGrab || d.scrollTop <= 0)) || (dy < -6 && fromGrab)) phase = 'drag'
+        else if (dy < -6 && !fromGrab) { phase = 'idle'; return } // scrolling the content up
+        else return
+      }
+      e.preventDefault()
+      const now = performance.now()
+      velocity = (y - lastY) / Math.max(1, now - lastT)
+      lastY = y
+      lastT = now
+      // follow the finger downwards; upwards meets growing resistance
+      const shown = dy >= 0 ? dy : -Math.sqrt(-dy) * 3
+      place(d, `${shown}px`, Math.max(0, 1 - shown / d.offsetHeight))
+    }
+    const onEnd = () => {
+      if (phase !== 'drag') { phase = 'idle'; return }
+      phase = 'idle'
+      if (dy > d.offsetHeight * 0.35 || (velocity > 0.5 && dy > 24)) closeRef.current()
+      else place(d, '0px', 1, OPEN_MS)
+    }
+    d.addEventListener('touchstart', onStart, { passive: true })
+    d.addEventListener('touchmove', onMove, { passive: false })
+    d.addEventListener('touchend', onEnd)
+    d.addEventListener('touchcancel', onEnd)
+    return () => {
+      d.removeEventListener('touchstart', onStart)
+      d.removeEventListener('touchmove', onMove)
+      d.removeEventListener('touchend', onEnd)
+      d.removeEventListener('touchcancel', onEnd)
+    }
+  }, [])
+
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog
+      ref={ref}
+      className="sheet"
+      onCancel={(e) => {
+        // React passes a nested sheet's cancel up the component tree: only handle our own
+        if (e.target !== ref.current) return
+        e.preventDefault()
+        closeRef.current()
+      }}
+      onClick={(e) => e.target === ref.current && closeRef.current()}
+    >
       <div className="sheet-body" tabIndex={-1}>
-        <header className="sheet-head">
-          <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}><XIcon size={20} /></button>
-        </header>
-        {open && children}
+        <div className="sheet-grab">
+          <div className="sheet-handle" aria-hidden />
+          <header className="sheet-head">
+            <h2>{title}</h2>
+            <button className="icon-btn" onClick={() => closeRef.current()} aria-label={t('common.close')}><XIcon size={20} /></button>
+          </header>
+          {(open || closing) && toolbar}
+        </div>
+        {(open || closing) && children}
       </div>
     </dialog>
   )
@@ -144,4 +260,33 @@ export function UpdateAction({ state }: { state: UpdateState }) {
 export function updateError(state: UpdateState, t: ReturnType<typeof useFmt>['t']) {
   if (state.status !== 'available' || !state.error) return null
   return state.error === 'download' ? t('upd.downloadFailed') : t('upd.installFailed')
+}
+
+/** Search box with its icon and one clear button (the browser's own clear button is hidden in CSS). */
+export function SearchField({ value, onChange, placeholder, autoFocus }: {
+  value: string
+  onChange: (q: string) => void
+  placeholder: string
+  autoFocus?: boolean
+}) {
+  const { t } = useFmt()
+  return (
+    <div className="search">
+      <MagnifyingGlassIcon size={18} aria-hidden />
+      <input
+        type="search"
+        enterKeyHint="search"
+        placeholder={placeholder}
+        aria-label={placeholder}
+        value={value}
+        data-autofocus={autoFocus ? '' : undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {value && (
+        <button type="button" className="search-clear" aria-label={t('common.clear')} onClick={() => onChange('')}>
+          <XIcon size={16} weight="bold" />
+        </button>
+      )}
+    </div>
+  )
 }

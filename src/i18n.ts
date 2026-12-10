@@ -129,6 +129,7 @@ const en = {
   'common.back': 'Back',
   'common.edit': 'Edit',
   'common.prev': 'Previous',
+  'common.clear': 'Clear',
   'common.next': 'Next',
 }
 
@@ -263,6 +264,7 @@ const ar: Record<Key, string> = {
   'common.back': 'رجوع',
   'common.edit': 'تعديل',
   'common.prev': 'السابق',
+  'common.clear': 'مسح',
   'common.next': 'التالي',
 }
 

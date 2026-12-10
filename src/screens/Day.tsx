@@ -4,6 +4,7 @@ import { useFmt } from '../i18n'
 import { entryMinutes } from '../pay'
 import { deleteEntry, isoDate, openEntry, parseNum, saveEntry, sortByName, useStore, type Entry } from '../store'
 import { Field, Segmented, Sheet } from '../ui'
+import { EmployeePicker } from '../EmployeePicker'
 
 export function DaySheet({ date, empId, onClose }: { date: string | null; empId?: string; onClose: () => void }) {
   const f = useFmt()
@@ -101,9 +102,7 @@ function EntryForm({ entry, date, empId, onDone }: { entry?: Entry; date: string
       <h3 className="form-title">{entry ? t('entry.edit') : t('entry.new')}</h3>
       {!empId && (
         <Field label={t('entry.employee')}>
-          <select value={emp} onChange={(e) => { setEmp(e.target.value); setEndError('') }}>
-            {people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
+          <EmployeePicker value={emp} onChange={(id) => { setEmp(id); setEndError('') }} people={people} title={t('entry.employee')} />
         </Field>
       )}
       <Segmented value={mode} onChange={(v) => { setMode(v); setError(''); setEndError('') }} options={[['times', t('entry.times')], ['hours', t('entry.hoursOnly')]]} />
