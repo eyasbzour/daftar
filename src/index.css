@@ -490,6 +490,9 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .time-field .num { font-size: 17px; }
 .time-sheet { display: grid; gap: 12px; }
 .time-readout { text-align: center; font-size: 40px; font-weight: 700; letter-spacing: 0.02em; }
+.date-readout { font-size: 26px; letter-spacing: 0; }
+.wheels.date-wheels { grid-template-columns: 0.7fr 1.6fr 1fr; }
+.date-wheels .wheel-item { font-size: 19px; }
 .wheels { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 220px; }
 .wheels::before { /* the band the chosen row sits in */
   content: ""; position: absolute; inset-inline: 0; top: 88px; height: 44px;

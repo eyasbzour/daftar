@@ -5,6 +5,7 @@ import { useFmt } from './i18n'
 import { isoDate, useStore } from './store'
 import type { Period } from './export'
 import { installUpdate, type UpdateState } from './update'
+import { DateField } from './DateField'
 
 /* Android back button: open sheets register a closer here; App pops the newest first. */
 export const backStack: (() => void)[] = []
@@ -263,10 +264,10 @@ export function PeriodPicker({ state }: { state: ReturnType<typeof usePeriod> })
       {preset === 'custom' && (
         <div className="row-2">
           <Field label={t('period.from')}>
-            <input type="date" value={period.from} max={period.to} onChange={(e) => e.target.value && setCustom({ ...period, from: e.target.value })} />
+            <DateField value={period.from} max={period.to} onChange={(from) => setCustom({ ...period, from })} title={t('period.from')} />
           </Field>
           <Field label={t('period.to')}>
-            <input type="date" value={period.to} min={period.from} onChange={(e) => e.target.value && setCustom({ ...period, to: e.target.value })} />
+            <DateField value={period.to} min={period.from} onChange={(to) => setCustom({ ...period, to })} title={t('period.to')} />
           </Field>
         </div>
       )}

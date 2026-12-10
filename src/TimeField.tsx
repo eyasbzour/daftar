@@ -11,7 +11,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * A scroll-snapping column of choices. Scrolling or tapping a row picks it. `readRef` gives the row
  * it shows right now, for a Done tapped while the wheel is still coming to rest.
  */
-function Wheel({ items, value, onChange, label, readRef }: {
+export function Wheel({ items, value, onChange, label, readRef }: {
   items: string[]
   value: number
   onChange: (n: number) => void
