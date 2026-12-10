@@ -3,8 +3,8 @@ import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIco
 import { useFmt } from '../i18n'
 import { rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
-import { deleteEmployee, getState, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
+import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
+import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Segmented, Sheet, useNow, usePeriod } from '../ui'
 import { DaySheet } from './Day'
 import { showToast } from '../toast'
 
@@ -27,7 +27,19 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const now = new Date()
   const from = isoDate(new Date(now.getFullYear(), now.getMonth(), 1))
   const to = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
-  const shown = sortByName(employees, f.locale).filter((e) => matchesSearch(e, q))
+  const sums = new Map(employees.map((e) => [e.id, summarize(e, entries, settings, from, to)]))
+  // when each person last worked: "date start", a running shift counting as now
+  const last = new Map<string, string>()
+  for (const e of entries) {
+    const at = `${e.date} ${e.start && !e.end && e.hours == null ? '~' : e.start ?? ''}`
+    if (at > (last.get(e.empId) ?? '')) last.set(e.empId, at)
+  }
+  const sort = settings.empSort
+  const byName = sortByName(employees, f.locale) // ties keep name order: sort() is stable
+  const ordered = sort === 'pay' ? byName.sort((a, b) => sums.get(b.id)!.pay - sums.get(a.id)!.pay)
+    : sort === 'recent' ? byName.sort((a, b) => (last.get(b.id) ?? '').localeCompare(last.get(a.id) ?? ''))
+    : byName
+  const shown = ordered.filter((e) => matchesSearch(e, q))
 
   // A new person lands somewhere in the alphabetical list, so keep the list in place and point
   // at the row instead. A search filter would hide it, so clear the search.
@@ -63,10 +75,15 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
       ) : (
         <>
           <div className="sticky-search"><SearchField value={q} onChange={setQ} placeholder={t('emp.search')} /></div>
+          {/* with a few people, an order to read them in; it stays as chosen */}
+          {employees.length >= 3 && (
+            <Segmented<EmpSort> value={sort} onChange={(empSort) => saveSettings({ empSort })} label={t('emp.sort')}
+              options={[['name', t('emp.sortName')], ['pay', t('emp.sortPay')], ['recent', t('emp.sortRecent')]]} />
+          )}
           {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q })}</p>}
           {shown.length > 0 && <ul className="list">
             {shown.map((e) => {
-              const r = summarize(e, entries, settings, from, to)
+              const r = sums.get(e.id)!
               return (
                 <li key={e.id} id={`emp-${e.id}`} className={e.id === newId ? 'is-new' : undefined}>
                   <button className="emp-row" onClick={() => onOpen(e.id)}>

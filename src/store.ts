@@ -3,6 +3,8 @@ import { entryMinutes, isLive } from './pay'
 
 export type Lang = 'en' | 'ar'
 export type Theme = 'system' | 'light' | 'dark'
+/** Employees list order: by name, by this month's pay (highest first), or by who worked last. */
+export type EmpSort = 'name' | 'pay' | 'recent'
 
 export type Settings = {
   dayHours: number
@@ -14,6 +16,7 @@ export type Settings = {
   weekStart: number // 0 = Sunday ... 6 = Saturday, as Date.getDay()
   dayStart: string // "HH:MM": when work usually starts; time pickers open there for new hours
   clock: 12 | 24 // how times are shown and picked; stored as "HH:MM" either way
+  empSort: EmpSort // the order of the Employees list
 }
 
 /** `updatedAt` (ISO time) is set on every save, so merging two phones can tell which version is newer. */
@@ -50,6 +53,7 @@ const defaults: State = {
     weekStart: 0,
     dayStart: '08:00',
     clock: 12,
+    empSort: 'name',
   },
   employees: [],
   entries: [],

@@ -46,6 +46,10 @@ const en = {
   'entry.duplicate': 'This employee already has an entry on this day.',
 
   'emp.search': 'Search employees',
+  'emp.sort': 'Order',
+  'emp.sortName': 'A–Z',
+  'emp.sortPay': 'Most pay',
+  'emp.sortRecent': 'Recent',
   'emp.add': 'Add employee',
   'emp.edit': 'Edit employee',
   'emp.name': 'Name',
@@ -260,6 +264,10 @@ const ar: Record<Key, string> = {
   'entry.duplicate': 'لهذا الموظف سجل في هذا اليوم بالفعل.',
 
   'emp.search': 'ابحث عن موظف',
+  'emp.sort': 'الترتيب',
+  'emp.sortName': 'أ–ي',
+  'emp.sortPay': 'الأعلى أجرًا',
+  'emp.sortRecent': 'الأحدث',
   'emp.add': 'إضافة موظف',
   'emp.edit': 'تعديل الموظف',
   'emp.name': 'الاسم',
