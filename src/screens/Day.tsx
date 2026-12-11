@@ -1,11 +1,11 @@
-import { useState } from 'react'
-import { PlusIcon } from '@phosphor-icons/react'
+import { useState, type ReactNode } from 'react'
+import { ClockCounterClockwiseIcon, PlusIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
 import { entryMinutes } from '../pay'
-import { addHours, deleteEntry, isoDate, nowHM, openEntry, parseNum, restoreEntries, saveEntry, sortByName, useStore, type Entry } from '../store'
-import { Field, Segmented, Sheet, useNow } from '../ui'
+import { addHours, deleteEntry, isoDate, nowHM, openEntry, parseNum, matchesSearch, restoreEntries, saveEntry, sortByName, useStore, type Employee, type Entry } from '../store'
+import { Field, SearchField, Segmented, Sheet, useNow } from '../ui'
 import { EmployeePicker } from '../EmployeePicker'
-import { DateField } from '../DateField'
+import { DaysPicker } from '../DaysPicker'
 import { TimeField } from '../TimeField'
 import { showToast } from '../toast'
 
@@ -93,42 +93,100 @@ function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSav
   )
 }
 
-/** `pickDate` adds a date field on top, for adding time without going through a day first. */
+/** Tick everyone a new entry is for. A long list gets a search; "All" ticks everyone shown. */
+function PeopleChecklist({ people, value, onChange }: { people: Employee[]; value: string[]; onChange: (ids: string[]) => void }) {
+  const { t } = useFmt()
+  const [q, setQ] = useState('')
+  const shown = q ? people.filter((e) => matchesSearch(e, q)) : people
+  const allOn = shown.length > 0 && shown.every((e) => value.includes(e.id))
+  const set = (ids: string[], on: boolean) => onChange(on ? [...new Set([...value, ...ids])] : value.filter((id) => !ids.includes(id)))
+  return (
+    <div className="people-pick">
+      {people.length > 8 && <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} />}
+      <ul className="list">
+        {shown.length > 1 && (
+          <li><label className="check-row check-all"><input type="checkbox" checked={allOn} onChange={(e) => set(shown.map((x) => x.id), e.target.checked)} />{t('cal.all')}</label></li>
+        )}
+        {shown.map((e) => (
+          <li key={e.id}>
+            <label className="check-row"><input type="checkbox" checked={value.includes(e.id)} onChange={(x) => set([e.id], x.target.checked)} /><span dir="auto">{e.name}</span></label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** A label, the control and its error, for a group of buttons or boxes (a <label> would click the first one). */
+function Group({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="field" role="group" aria-label={label}>
+      <span className="field-label">{label}</span>
+      {children}
+      {error ? <span className="field-error" role="alert">{error}</span> : hint && <span className="field-hint">{hint}</span>}
+    </div>
+  )
+}
+
+/**
+ * A new entry, or an edit of one. A new entry from a day can go to several people at once (ticked
+ * in a list), and one from a person's page (`pickDate`) on several days at once, all with the same
+ * times. "Same as last time" fills in the chosen people's latest finished entry.
+ */
 function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }: { entry?: Entry; date: string; empId?: string; pickDate?: boolean; onDone: () => void; onCancel: () => void }) {
   const { employees, entries, settings } = useStore()
-  const { t, locale } = useFmt()
-  const [date, setDate] = useState(firstDate)
+  const f = useFmt()
+  const { t, locale } = f
+  const today = isoDate(new Date())
   // employees who already have an entry on this day (other than the one being edited)
-  const taken = new Set(entries.filter((x) => x.date === date && x.id !== entry?.id).map((x) => x.empId))
+  const taken = new Set(entries.filter((x) => x.date === firstDate && x.id !== entry?.id).map((x) => x.empId))
   const people = sortByName(employees, locale).filter((e) => !taken.has(e.id) || e.id === entry?.empId)
-  const [emp, setEmp] = useState(entry?.empId ?? empId ?? people[0]?.id ?? '')
+  const many = !entry && !empId
+  const [emps, setEmps] = useState<string[]>(entry ? [entry.empId] : empId ? [empId] : [])
+  const [dates, setDates] = useState([firstDate])
   const [mode, setMode] = useState<'times' | 'hours'>(entry?.hours != null ? 'hours' : 'times')
   const [start, setStart] = useState(entry?.start ?? '')
   const [end, setEnd] = useState(entry?.end ?? '')
   const [hours, setHours] = useState(entry?.hours?.toString() ?? '')
   const [error, setError] = useState('')
   const [endError, setEndError] = useState('')
-  const today = isoDate(new Date())
-  const isToday = date === today
+  const [pickError, setPickError] = useState('')
+  const onlyToday = dates.length === 1 && dates[0] === today
+  const logged = new Set(pickDate ? entries.filter((e) => e.empId === empId).map((e) => e.date) : [])
+  const count = emps.length * dates.length
+  const last = entry ? undefined : entries
+    .filter((e) => emps.includes(e.empId) && (e.hours != null || e.end))
+    .reduce<Entry | undefined>((a, e) => (!a || e.date > a.date || (e.date === a.date && (e.updatedAt ?? '') > (a.updatedAt ?? '')) ? e : a), undefined)
+  const clearErrors = () => { setError(''); setEndError(''); setPickError('') }
+  const fillLast = () => {
+    if (!last) return
+    clearErrors()
+    if (last.hours != null) { setMode('hours'); setHours(String(last.hours)) }
+    else { setMode('times'); setStart(last.start!); setEnd(last.end!) }
+  }
 
   const save = () => {
-    if (date > today) return setError(t('day.future'))
-    if (taken.has(emp) && emp !== entry?.empId) return setError(t('entry.duplicate'))
+    if (!emps.length) return setPickError(t('pick.noPeople'))
+    if (!dates.length) return setPickError(t('pick.noDays'))
+    if (dates.some((d) => d > today)) return setError(t('day.future'))
+    if (!pickDate && emps.some((id) => taken.has(id) && id !== entry?.empId)) return setError(t('entry.duplicate'))
+    let times: Pick<Entry, 'start' | 'end' | 'hours'>
     if (mode === 'times') {
       if (!start) return setError(t('entry.invalid'))
       if (end && end === start) return setEndError(t('entry.sameTime'))
       // an entry without an end means "on shift now": only for today, and one per person
       if (!end) {
-        const other = openEntry(entries.filter((e) => e.id !== entry?.id), emp)
-        if (!isToday) return setEndError(t('entry.endRequired'))
-        if (other) return setEndError(t('entry.alreadyOpen'))
+        if (!onlyToday) return setEndError(t('entry.endRequired'))
+        const others = entries.filter((e) => e.id !== entry?.id)
+        if (emps.some((id) => openEntry(others, id))) return setEndError(t(emps.length > 1 ? 'entry.alreadyOpenSome' : 'entry.alreadyOpen'))
       }
-      saveEntry({ id: entry?.id, empId: emp, date, start, end: end || undefined })
+      times = { start, end: end || undefined }
     } else {
       const h = parseNum(hours)
       if (!(h > 0 && h <= 24)) return setError(t('entry.invalid'))
-      saveEntry({ id: entry?.id, empId: emp, date, hours: h })
+      times = { hours: h }
     }
+    for (const date of dates) for (const id of emps) saveEntry({ id: entry?.id, empId: id, date, ...times })
     onDone()
   }
 
@@ -137,23 +195,33 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
       {/* the add sheet already says what this is in its title */}
       {!pickDate && <h3 className="form-title">{entry ? t('entry.edit') : t('entry.new')}</h3>}
       {pickDate && (
-        <Field label={t('x.date')} error={taken.has(emp) ? t('entry.duplicate') : undefined}>
-          <DateField value={date} onChange={(d) => { setDate(d); setError(''); setEndError('') }} max={today} title={t('x.date')} />
-        </Field>
+        <Group label={t('pick.days')} error={pickError} hint={dates.length > 1 ? t('pick.daysCount', { n: dates.length }) : undefined}>
+          <DaysPicker value={dates} onChange={(d) => { setDates(d); clearErrors() }} blocked={logged} max={today} />
+        </Group>
       )}
-      {!empId && (
+      {many && (
+        <Group label={t('pick.people')} error={pickError}>
+          <PeopleChecklist people={people} value={emps} onChange={(ids) => { setEmps(ids); clearErrors() }} />
+        </Group>
+      )}
+      {!many && !empId && (
         <Field label={t('entry.employee')}>
-          <EmployeePicker value={emp} onChange={(id) => { setEmp(id); setEndError('') }} people={people} title={t('entry.employee')} />
+          <EmployeePicker value={emps[0]} onChange={(id) => { setEmps([id]); setEndError('') }} people={people} title={t('entry.employee')} />
         </Field>
       )}
       <Segmented value={mode} onChange={(v) => { setMode(v); setError(''); setEndError('') }} options={[['times', t('entry.times')], ['hours', t('entry.hoursOnly')]]} />
+      {last && (
+        <button type="button" className="btn btn-secondary same-last" onClick={fillLast}>
+          <ClockCounterClockwiseIcon size={18} />{t('entry.sameAsLast')}<bdi className="num muted" dir={f.dir}>{f.entry(last)}</bdi>
+        </button>
+      )}
       {mode === 'times' ? (
         <div className="row-2">
           <Field label={t('entry.start')} error={error}>
-            <TimeField value={start} onChange={(v) => { setStart(v); setError('') }} title={t('entry.start')} suggest={!settings.dayStart || (isToday && nowHM() < settings.dayStart) ? undefined : settings.dayStart} />
+            <TimeField value={start} onChange={(v) => { setStart(v); setError('') }} title={t('entry.start')} suggest={!settings.dayStart || (onlyToday && nowHM() < settings.dayStart) ? undefined : settings.dayStart} />
           </Field>
-          <Field label={t('entry.end')} error={endError} hint={start && end && end < start ? t('entry.overnight') : isToday ? t('entry.endHint') : undefined}>
-            <TimeField value={end} onChange={(v) => { setEnd(v); setEndError('') }} title={t('entry.end')} clearable suggest={isToday || !(start || settings.dayStart) ? undefined : addHours(start || settings.dayStart, settings.dayHours)} />
+          <Field label={t('entry.end')} error={endError} hint={start && end && end < start ? t('entry.overnight') : onlyToday ? t('entry.endHint') : undefined}>
+            <TimeField value={end} onChange={(v) => { setEnd(v); setEndError('') }} title={t('entry.end')} clearable suggest={onlyToday || !(start || settings.dayStart) ? undefined : addHours(start || settings.dayStart, settings.dayHours)} />
           </Field>
         </div>
       ) : (
@@ -171,7 +239,7 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
         )}
         <span className="spacer" />
         <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
-        <button type="submit" className="btn btn-primary">{t('common.save')}</button>
+        <button type="submit" className="btn btn-primary">{count > 1 ? t('entry.saveN', { n: count }) : t('common.save')}</button>
       </div>
     </form>
   )

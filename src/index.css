@@ -435,6 +435,23 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .entry-row { min-height: 48px; justify-content: space-between; }
 .entry-row:active { background: var(--line); }
 .form-title { font-size: 16px; font-weight: 600; }
+/* several days at once: a small month to tap days on and off */
+.days-pick-head { display: flex; align-items: center; }
+.days-pick-head > span { flex: 1; font-weight: 600; }
+.days-pick-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.pick-day { height: 40px; border-radius: var(--r-s); background: var(--surface-2); font-size: 15px; transition: transform 160ms var(--ease); }
+.pick-day:active:not(:disabled) { transform: scale(0.94); }
+.pick-day[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.pick-day:disabled { background: transparent; color: var(--muted); }
+.pick-day.is-logged { text-decoration: line-through; } /* has time already: edit it from the list */
+/* several people at once: a list of boxes to tick */
+.people-pick { display: grid; gap: 8px; }
+.people-pick .list { max-height: 280px; overflow-y: auto; }
+.check-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; cursor: pointer; }
+.check-row input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.check-all { font-weight: 600; }
+.same-last { justify-content: flex-start; gap: 8px; }
+.same-last bdi { margin-inline-start: auto; }
 .sheet-total { display: flex; justify-content: space-between; font-size: 17px; font-weight: 700; }
 
 /* ---------- settings ---------- */
