@@ -4,7 +4,7 @@ import { useFmt } from '../i18n'
 import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
 import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { ConfirmSheet, Empty, Field, PeriodPicker, periodWords, SearchField, Sheet, useBack, useNow, usePeriod } from '../ui'
+import { ConfirmSheet, Empty, Field, PeriodPicker, periodWords, SearchField, Segmented, Sheet, useBack, useNow, usePeriod } from '../ui'
 import { Picker } from '../Picker'
 import { AddEntrySheet, DaySheet } from './Day'
 import { showToast } from '../toast'
@@ -28,6 +28,8 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const [picked, setPicked] = useState<Set<string> | null>(null)
   const [ask, setAsk] = useState<'pay' | 'unpay' | 'delete' | null>(null)
   const [asking, setAsking] = useState(false)
+  // Pay settles everything owed unless asked for one period only
+  const [scope, setScope] = useState<'owed' | 'period'>('owed')
   const [editQueue, setEditQueue] = useState<string[]>([]) // edited one after another, Save or Cancel moving on
   const [editTotal, setEditTotal] = useState(0)
 
@@ -49,19 +51,35 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
     : byName
   const shown = ordered.filter((e) => matchesSearch(e, q))
 
-  // the ticked people's days in the period: what Pay would settle (unpaid, or paid before the hours
-  // changed; not a shift still on the clock) and what Unpay would clear
+  // The ticked people's days: what Pay would settle (unpaid, or paid before the hours changed; not
+  // a shift still on the clock) and what Unpay would clear. Pay looks at every date unless asked
+  // for one period; Unpay only ever clears a period's marks.
   const chosen = employees.filter((e) => picked?.has(e.id))
-  const periodDays = chosen.flatMap((e) => summarize(e, entries, settings, from, to, paid).days.map((d) => ({ e, d })))
-  const toPay = periodDays.filter(({ d }) => !d.open && (!d.paid || d.changed))
+  const daysIn = (a: string, b: string) => chosen.flatMap((e) => summarize(e, entries, settings, a, b, paid).days.map((d) => ({ e, d })))
+  const owes = (d: DayRow) => !d.open && (!d.paid || d.changed)
+  const owed = (d: DayRow) => d.pay - (d.changed ? d.paidAmount : 0)
+  const periodDays = asking ? daysIn(from, to) : []
+  const allOwed = asking && ask === 'pay' ? daysIn('0000-01-01', '9999-12-31').filter(({ d }) => owes(d)) : []
+  const periodOwed = periodDays.filter(({ d }) => owes(d))
+  const toPay = scope === 'owed' ? allOwed : periodOwed
   const toUnpay = periodDays.filter(({ d }) => d.paid)
+  // owed on days the period leaves out, said under the question so they are not missed
+  const outside = scope === 'period' ? allOwed.length - periodOwed.length : 0
+  const outsideAmount = allOwed.reduce((n, { d }) => n + owed(d), 0) - periodOwed.reduce((n, { d }) => n + owed(d), 0)
   const askFor = (kind: 'pay' | 'unpay' | 'delete') => {
     setAsk(kind)
+    if (kind === 'pay') setScope('owed')
     setAsking(true)
   }
   const confirmed = () => {
-    if (ask === 'pay') toPay.forEach(({ e, d }) => markPaid(e.id, d.date, d.pay))
-    if (ask === 'unpay') toUnpay.forEach(({ e, d }) => markPaid(e.id, d.date, null))
+    // each day's mark as it was, for Undo: none, or the amount paid before the hours changed
+    const settle = (days: typeof toPay, mark: (d: DayRow) => number | null, done: string) => {
+      const before = days.map(({ e, d }) => [e.id, d.date, d.paid ? d.paidAmount : null] as const)
+      days.forEach(({ e, d }) => markPaid(e.id, d.date, mark(d)))
+      showToast(done, () => before.forEach(([id, date, amount]) => markPaid(id, date, amount)))
+    }
+    if (ask === 'pay') settle(toPay, (d) => d.pay, t('bulk.paidDone', { days: daysN(toPay.length) }))
+    if (ask === 'unpay') settle(toUnpay, () => null, t('bulk.unpaidDone', { days: daysN(toUnpay.length) }))
     if (ask === 'delete') {
       const removed = chosen.map((e) => deleteEmployee(e.id)).filter((r) => r != null)
       showToast(t('bulk.deleted', { n: removed.length }), () => removed.forEach(restoreEmployee))
@@ -71,11 +89,14 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const pick = (ids: string[], on: boolean) => setPicked((p) => { const next = new Set(p); for (const id of ids) if (on) next.add(id); else next.delete(id); return next })
   useBack(picked != null, () => setPicked(null))
   const peopleN = (n: number) => (n === 1 ? t('emp.count1') : t('emp.count', { n }))
-  // Pay and Unpay ask with the period on top, the question following it as it changes
+  // counts inside a sentence: Arabic words one, two, 3 to 10 and 11 up differently
+  const daysN = (n: number) => t(n === 1 ? 'n.day1' : n === 2 ? 'n.day2' : n <= 10 ? 'n.daysFew' : 'n.daysMany', { n })
+  const whoN = (n: number) => t(n === 1 ? 'n.who1' : n === 2 ? 'n.who2' : n <= 10 ? 'n.whoFew' : 'n.whoMany', { n })
+  // Pay and Unpay ask with what they cover on top, the question following it as it changes
   const settles = ask === 'pay' ? toPay : toUnpay
-  const question = !settles.length ? t(ask === 'pay' ? 'bulk.nothingToPay' : 'bulk.nothingPaid')
-    : ask === 'pay' ? t('bulk.payQ', { days: toPay.length, people: peopleN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(toPay.reduce((n, { d }) => n + d.pay - (d.changed ? d.paidAmount : 0), 0)) })
-    : t('bulk.unpayQ', { days: toUnpay.length, people: peopleN(new Set(toUnpay.map((x) => x.e.id)).size) })
+  const question = !settles.length ? t(ask === 'unpay' ? 'bulk.nothingPaid' : scope === 'owed' ? 'bulk.nothingOwed' : 'bulk.nothingToPay')
+    : ask === 'pay' ? t('bulk.payQ', { days: daysN(toPay.length), people: whoN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(toPay.reduce((n, { d }) => n + owed(d), 0)) })
+    : t('bulk.unpayQ', { days: daysN(toUnpay.length), people: whoN(new Set(toUnpay.map((x) => x.e.id)).size) })
 
   // A new person lands somewhere in the alphabetical list, so keep the list in place and point
   // at the row instead. A search filter would hide it, so clear the search.
@@ -181,7 +202,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
       <ConfirmSheet
         open={asking && ask === 'delete'}
         title={t('emp.delete')}
-        message={t('bulk.deleteQ', { people: peopleN(chosen.length) })}
+        message={t('bulk.deleteQ', { people: whoN(chosen.length) })}
         confirmLabel={t('common.delete')}
         danger
         onConfirm={confirmed}
@@ -189,8 +210,13 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
       />
       <Sheet open={asking && ask !== 'delete'} onClose={() => setAsking(false)} title={ask === 'pay' ? t('pay.markPaid') : t('pay.markUnpaid')}>
         <div className="stack">
-          <PeriodPicker state={period} />
+          {ask === 'pay' && (
+            <Segmented label={t('bulk.payWhat')} value={scope} onChange={setScope}
+              options={[['owed', t('bulk.allOwed')], ['period', t('bulk.byPeriod')]]} />
+          )}
+          {(ask === 'unpay' || scope === 'period') && <PeriodPicker state={period} />}
           <p className="confirm-text">{question}</p>
+          {outside > 0 && <p className="muted">{t('bulk.owedOutside', { days: daysN(outside), amount: f.money(outsideAmount) })}</p>}
           <div className="actions">
             <span className="spacer" />
             <button type="button" className="btn btn-ghost" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
