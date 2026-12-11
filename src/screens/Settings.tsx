@@ -90,14 +90,20 @@ export function Settings() {
             <Field label={t('set.dayRate')}>
               <NumberInput key="dayRate" value={settings.dayRate} suffix={settings.currency} onCommit={(dayRate) => saveSettings({ dayRate })} />
             </Field>
-            <Field label={t('set.extraRate')} hint={t('set.extraHint')}>
-              <NumberInput key="extraRate" value={settings.extraRate} suffix={settings.currency} onCommit={(extraRate) => saveSettings({ extraRate })} />
-            </Field>
             <Field
               label={t('set.shortDay')}
               hint={settings.shortDay === 'full' ? t('set.shortFullHint') : t('set.shortPartHint', { hours: f.hm(Math.round(settings.dayHours * 30)), amount: f.money(settings.dayRate / 2) })}
             >
               <Segmented value={settings.shortDay} onChange={(shortDay) => saveSettings({ shortDay })} options={[['part', t('set.shortPart')], ['full', t('set.shortFull')]]} />
+            </Field>
+            <Field label={t('set.extraRate')} hint={t('set.extraHint')}>
+              <NumberInput key="extraRate" value={settings.extraRate} suffix={settings.currency} onCommit={(extraRate) => saveSettings({ extraRate })} />
+            </Field>
+            <Field
+              label={t('set.partHour')}
+              hint={settings.partHour === 'full' ? t('set.partHourFullHint', { amount: f.money(settings.extraRate) }) : t('set.partHourPartHint', { amount: f.money(settings.extraRate / 2) })}
+            >
+              <Segmented value={settings.partHour} onChange={(partHour) => saveSettings({ partHour })} options={[['part', t('set.shortPart')], ['full', t('set.shortFull')]]} />
             </Field>
           </>
         ) : (

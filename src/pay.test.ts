@@ -70,4 +70,6 @@ test('day pay: a day wage for the working day, a fixed amount per extra hour, sh
   assert.deepEqual([part.rate, part.extra], [85, 10])
   const full = summarize({ id: 'a', name: 'Rami', rate: 50, dayRate: 90 }, entries, { ...s, shortDay: 'full' }, '2026-12-01', '2026-12-31', [], now)
   assert.deepEqual(full.days.map((d) => d.pay), [90, 105, 90, 0]) // own day wage; the own hourly rate is not used
+  const wholeHours = summarize({ id: 'a', name: 'Rami' }, entries, { ...s, partHour: 'full' }, '2026-12-01', '2026-12-31', [], now)
+  assert.equal(wholeHours.days[1].pay, 85 + 2 * 10) // 1.5 extra hours: the started second hour pays in full
 })

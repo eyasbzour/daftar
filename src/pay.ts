@@ -69,7 +69,8 @@ export type Summary = { days: DayRow[]; minutes: number; regular: number; overti
 /**
  * Per-day split: minutes up to the working day are regular, the rest is overtime. By the hour,
  * regular pays the rate and overtime the rate x multiplier. By the day, regular pays the day wage
- * (its share on a shorter day, or all of it when shorter days pay in full) and each extra hour a fixed amount.
+ * (its share on a shorter day, or all of it when shorter days pay in full) and each extra hour a fixed amount
+ * (part of an hour pays its share, or the whole amount when part hours pay in full).
  */
 export function summarize(emp: Employee, entries: Entry[], s: Settings, from: string, to: string, payments: Payment[] = [], now = Date.now()): Summary {
   const rate = rateOf(emp, s)
@@ -88,7 +89,7 @@ export function summarize(emp: Employee, entries: Entry[], s: Settings, from: st
       const regular = Math.min(minutes, dayCap)
       const overtime = minutes - regular
       const pay = money(s.payBy === 'day'
-        ? (s.shortDay === 'full' ? (minutes > 0 ? rate : 0) : (rate * regular) / dayCap) + (overtime / 60) * extra
+        ? (s.shortDay === 'full' ? (minutes > 0 ? rate : 0) : (rate * regular) / dayCap) + (s.partHour === 'full' ? Math.ceil(overtime / 60) : overtime / 60) * extra
         : (regular / 60) * rate + (overtime / 60) * rate * s.otMult)
       const payment = settled.get(date)
       // marks made before the amount was kept (1.1.5 to 1.1.7) count as the day's pay

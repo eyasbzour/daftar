@@ -16,6 +16,7 @@ export type Settings = {
   dayRate: number // the wage for a full working day of dayHours
   extraRate: number // on day pay, the fixed amount for each hour past dayHours
   shortDay: 'part' | 'full' // on day pay, a shorter day pays its share of the day wage, or all of it
+  partHour: 'part' | 'full' // on day pay, part of an extra hour pays its share of the extra hour pay, or all of it
   currency: string
   lang: Lang
   theme: Theme
@@ -59,6 +60,7 @@ const defaults: State = {
     dayRate: 0,
     extraRate: 0,
     shortDay: 'part',
+    partHour: 'part',
     currency: 'ILS',
     lang: navigator.language.startsWith('ar') ? 'ar' : 'en',
     theme: 'system',
