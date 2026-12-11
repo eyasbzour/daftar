@@ -16,7 +16,7 @@ export function Employees({ openId, setOpenId }: { openId: string | null; setOpe
 }
 
 function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
-  const { employees, entries, settings } = useStore()
+  const { employees, entries, settings, paid } = useStore()
   useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
   const { t } = f
@@ -24,6 +24,12 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const [adding, setAdding] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [newId, setNewId] = useState<string | null>(null)
+  // ticking people to pay, unpay, edit or delete several at once; null while not choosing
+  const [picked, setPicked] = useState<Set<string> | null>(null)
+  const [ask, setAsk] = useState<'pay' | 'unpay' | 'delete' | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [editQueue, setEditQueue] = useState<string[]>([]) // edited one after another, Save or Cancel moving on
+  const [editTotal, setEditTotal] = useState(0)
 
   const now = new Date()
   const from = isoDate(new Date(now.getFullYear(), now.getMonth(), 1))
@@ -41,6 +47,34 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
     : sort === 'recent' ? byName.sort((a, b) => (last.get(b.id) ?? '').localeCompare(last.get(a.id) ?? ''))
     : byName
   const shown = ordered.filter((e) => matchesSearch(e, q))
+
+  // the ticked people's days this month: what Pay would settle (unpaid, or paid before the hours
+  // changed; not a shift still on the clock) and what Unpay would clear
+  const chosen = employees.filter((e) => picked?.has(e.id))
+  const monthDays = chosen.flatMap((e) => summarize(e, entries, settings, from, to, paid).days.map((d) => ({ e, d })))
+  const toPay = monthDays.filter(({ d }) => !d.open && (!d.paid || d.changed))
+  const toUnpay = monthDays.filter(({ d }) => d.paid)
+  const askFor = (kind: 'pay' | 'unpay' | 'delete') => {
+    if (kind === 'pay' && !toPay.length) return showToast(t('bulk.nothingToPay'))
+    if (kind === 'unpay' && !toUnpay.length) return showToast(t('bulk.nothingPaid'))
+    setAsk(kind)
+    setAsking(true)
+  }
+  const confirmed = () => {
+    if (ask === 'pay') toPay.forEach(({ e, d }) => markPaid(e.id, d.date, d.pay))
+    if (ask === 'unpay') toUnpay.forEach(({ e, d }) => markPaid(e.id, d.date, null))
+    if (ask === 'delete') {
+      const removed = chosen.map((e) => deleteEmployee(e.id)).filter((r) => r != null)
+      showToast(t('bulk.deleted', { n: removed.length }), () => removed.forEach(restoreEmployee))
+    }
+    setPicked(null)
+  }
+  const pick = (id: string, on: boolean) => setPicked((p) => { const next = new Set(p); if (on) next.add(id); else next.delete(id); return next })
+  const peopleN = (n: number) => (n === 1 ? t('emp.count1') : t('emp.count', { n }))
+  const question = ask === 'pay'
+    ? t('bulk.payQ', { days: toPay.length, people: peopleN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(toPay.reduce((n, { d }) => n + d.pay - (d.changed ? d.paidAmount : 0), 0)) })
+    : ask === 'unpay' ? t('bulk.unpayQ', { days: toUnpay.length, people: peopleN(new Set(toUnpay.map((x) => x.e.id)).size) })
+    : t('bulk.deleteQ', { people: peopleN(chosen.length) })
 
   // A new person lands somewhere in the alphabetical list, so keep the list in place and point
   // at the row instead. A search filter would hide it, so clear the search.
@@ -77,11 +111,12 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         <>
           <div className="sticky-search"><SearchField value={q} onChange={setQ} placeholder={t('emp.search')} /></div>
           {/* with a few people, a quiet line over the list: how many, and a sort that stays as chosen */}
-          {employees.length >= 3 && shown.length > 0 && (
+          {employees.length >= 2 && shown.length > 0 && (
             <div className="list-head">
-              <span>{shown.length === 1 ? t('emp.count1') : t('emp.count', { n: shown.length })}</span>
-              <Picker className="picker-sort" value={sort} onChange={(v) => saveSettings({ empSort: v as EmpSort })} title={t('emp.sort')}
-                options={[{ value: 'name', label: t('emp.sortName') }, { value: 'pay', label: t('emp.sortPay') }, { value: 'recent', label: t('emp.sortRecent') }]} />
+              <span>{picked ? t('bulk.picked', { n: picked.size }) : employees.length >= 3 && peopleN(shown.length)}</span>
+              <button className="btn btn-secondary btn-small" onClick={() => setPicked(picked ? null : new Set())}>{picked ? t('common.cancel') : t('today.select')}</button>
+              {employees.length >= 3 && !picked && <Picker className="picker-sort" value={sort} onChange={(v) => saveSettings({ empSort: v as EmpSort })} title={t('emp.sort')}
+                options={[{ value: 'name', label: t('emp.sortName') }, { value: 'pay', label: t('emp.sortPay') }, { value: 'recent', label: t('emp.sortRecent') }]} />}
             </div>
           )}
           {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q })}</p>}
@@ -90,6 +125,13 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
               const r = sums.get(e.id)!
               return (
                 <li key={e.id} id={`emp-${e.id}`} className={e.id === newId ? 'is-new' : undefined}>
+                  {picked ? (
+                    <label className="emp-row clock-pick">
+                      <input type="checkbox" checked={picked.has(e.id)} onChange={(x) => pick(e.id, x.target.checked)} />
+                      <span className="emp-main"><span className="emp-name" dir="auto">{e.name}</span></span>
+                      <span className="emp-figs num"><span>{f.money(r.pay)}</span><span className="muted">{f.hm(r.minutes)} {t('emp.thisMonth')}</span></span>
+                    </label>
+                  ) : (
                   <button className="emp-row" onClick={() => onOpen(e.id)}>
                     <span className="emp-main">
                       <span className="emp-name" dir="auto">{e.name}</span>
@@ -103,6 +145,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                       <span className="muted">{f.hm(r.minutes)} {t('emp.thisMonth')}</span>
                     </span>
                   </button>
+                  )}
                   {e.id === newId && (
                     <svg className="row-trace" aria-hidden="true">
                       <rect width="100%" height="100%" rx="8" pathLength={100} />
@@ -115,6 +158,34 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         </>
       )}
 
+      {picked && (
+        <div className="pick-bar">
+          {picked.size === 0 ? <span className="muted">{t('bulk.hint')}</span> : (
+            <>
+              <button className="btn btn-primary" onClick={() => askFor('pay')}>{t('bulk.pay')}</button>
+              <button className="btn btn-secondary" onClick={() => askFor('unpay')}>{t('bulk.unpay')}</button>
+              <button className="btn btn-secondary" onClick={() => { const ids = chosen.map((e) => e.id); setEditTotal(ids.length); setEditQueue(ids); setPicked(null) }}>{t('common.edit')}</button>
+              <button className="btn btn-danger" onClick={() => askFor('delete')}>{t('common.delete')}</button>
+            </>
+          )}
+        </div>
+      )}
+      <ConfirmSheet
+        open={asking}
+        title={ask === 'pay' ? t('pay.markPaid') : ask === 'unpay' ? t('pay.markUnpaid') : t('emp.delete')}
+        message={question}
+        confirmLabel={ask === 'pay' ? t('bulk.pay') : ask === 'unpay' ? t('bulk.unpay') : t('common.delete')}
+        danger={ask === 'delete'}
+        onConfirm={confirmed}
+        onClose={() => setAsking(false)}
+      />
+      <EmployeeForm
+        open={editQueue.length > 0}
+        emp={employees.find((e) => e.id === editQueue[0])}
+        title={editTotal > 1 ? t('bulk.editStep', { i: editTotal - editQueue.length + 1, n: editTotal }) : undefined}
+        step={{ onNext: () => setEditQueue((q) => q.slice(1)), last: editQueue.length <= 1 }}
+        onClose={() => setEditQueue([])}
+      />
       <EmployeeForm open={adding} onClose={() => setAdding(false)} onCreated={created} />
       <ExportAllSheet open={exporting} onClose={() => setExporting(false)} />
     </>
@@ -326,22 +397,29 @@ const cleanPhone = (s: string) => s
   .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) & 0xf))
   .replace(/[^0-9+() -]/g, '')
 
-export function EmployeeForm({ open, emp, onClose, onCreated, onDeleted }: {
+/** `step` is editing several people one after another: Save and Skip move on, Cancel (Stop) ends it. */
+export type EditStep = { onNext: () => void; last: boolean }
+
+export function EmployeeForm({ open, emp, title, step, onClose, onCreated, onDeleted }: {
   open: boolean
   emp?: Employee
+  title?: string
+  step?: EditStep
   onClose: () => void
   onCreated?: (id: string) => void
   onDeleted?: () => void
 }) {
   const { t } = useFmt()
   return (
-    <Sheet open={open} onClose={onClose} title={emp ? t('emp.edit') : t('emp.add')}>
-      <EmployeeFormBody emp={emp} onClose={onClose} onCreated={onCreated} onDeleted={onDeleted} />
+    <Sheet open={open} onClose={onClose} title={title ?? (emp ? t('emp.edit') : t('emp.add'))}>
+      {/* keyed: editing several people one after another starts each form from that person */}
+      <EmployeeFormBody key={emp?.id} emp={emp} step={step} onClose={onClose} onCreated={onCreated} onDeleted={onDeleted} />
     </Sheet>
   )
 }
 
-function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employee; onClose: () => void; onCreated?: (id: string) => void; onDeleted?: () => void }) {
+function EmployeeFormBody({ emp, step, onClose, onCreated, onDeleted }: { emp?: Employee; step?: EditStep; onClose: () => void; onCreated?: (id: string) => void; onDeleted?: () => void }) {
+  const done = step ? step.onNext : onClose
   const { settings } = useStore()
   const f = useFmt()
   const { t } = f
@@ -361,7 +439,7 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
     if (r !== undefined && !(r >= 0)) return setRateError(t('emp.rateInvalid'))
     const own = byDay ? { rate: emp?.rate, dayRate: r } : { rate: r, dayRate: emp?.dayRate }
     const id = saveEmployee({ id: emp?.id, name: name.trim(), phone: cleanPhone(phone).trim() || undefined, ...own })
-    onClose()
+    done()
     if (!emp) onCreated?.(id)
   }
 
@@ -371,7 +449,7 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
   const reallyDelete = () => {
     if (!emp) return
     const removed = deleteEmployee(emp.id)
-    onClose()
+    done()
     onDeleted?.()
     if (removed) showToast(t('toast.employeeDeleted', { name: emp.name }), () => restoreEmployee(removed))
   }
@@ -398,10 +476,12 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
         <input type="text" inputMode="decimal" value={rate} placeholder={fallback > 0 ? String(fallback) : undefined} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} />
       </Field>
       <div className="actions">
-        {emp && <button type="button" className="btn btn-danger" onClick={remove}>{t('emp.delete')}</button>}
+        {/* editing several in a row: deleting has its own button in the select bar */}
+        {emp && !step && <button type="button" className="btn btn-danger" onClick={remove}>{t('emp.delete')}</button>}
         <span className="spacer" />
-        <button type="button" className="btn btn-ghost" onClick={onClose}>{t('common.cancel')}</button>
-        <button type="submit" className="btn btn-primary">{t('common.save')}</button>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>{step ? t('bulk.stop') : t('common.cancel')}</button>
+        {step && !step.last && <button type="button" className="btn btn-secondary" onClick={step.onNext}>{t('bulk.skip')}</button>}
+        <button type="submit" className="btn btn-primary">{step && !step.last ? t('bulk.saveNext') : t('common.save')}</button>
       </div>
       <ConfirmSheet
         open={askingDelete}
