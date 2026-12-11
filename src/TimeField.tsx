@@ -8,7 +8,7 @@ const ITEM = 44 // px per wheel row; the wheel shows 5 rows with the chosen one 
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /**
- * A scroll-snapping column of choices. Scrolling or tapping a row picks it. `readRef` gives the row
+ * A scroll-snapping column of choices. Scrolling (row by row, as it moves) or tapping a row picks it. `readRef` gives the row
  * it shows right now, for a Done tapped while the wheel is still coming to rest.
  */
 export function Wheel({ items, value, onChange, label, readRef }: {
@@ -47,6 +47,9 @@ export function Wheel({ items, value, onChange, label, readRef }: {
   })
 
   const onScroll = () => {
+    // follow the finger: the readout and the bold row change as each row passes the band, not
+    // once a flick has finished coasting, which on Android takes about a second
+    if (aim.current == null && row() !== value) onChange(row())
     clearTimeout(settle.current)
     settle.current = window.setTimeout(() => {
       const i = row()
