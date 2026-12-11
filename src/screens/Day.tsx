@@ -5,6 +5,7 @@ import { entryMinutes } from '../pay'
 import { addHours, deleteEntry, isoDate, nowHM, openEntry, parseNum, restoreEntries, saveEntry, sortByName, useStore, type Entry } from '../store'
 import { Field, Segmented, Sheet, useNow } from '../ui'
 import { EmployeePicker } from '../EmployeePicker'
+import { DateField } from '../DateField'
 import { TimeField } from '../TimeField'
 import { showToast } from '../toast'
 
@@ -13,6 +14,23 @@ export function DaySheet({ date, empId, onClose }: { date: string | null; empId?
   return (
     <Sheet open={!!date} onClose={onClose} title={date ? f.date(date) : ''}>
       {date && <DayBody key={date} date={date} empId={empId} onSaved={onClose} />}
+    </Sheet>
+  )
+}
+
+/**
+ * Adding time for one person from their page: the entry form with a date on top. It starts on the
+ * latest day up to today that has nothing logged for them, which is usually the day being caught up on.
+ */
+export function AddEntrySheet({ empId, open, onClose }: { empId: string; open: boolean; onClose: () => void }) {
+  const { entries } = useStore()
+  const { t } = useFmt()
+  const logged = new Set(entries.filter((e) => e.empId === empId).map((e) => e.date))
+  const day = new Date()
+  for (let i = 0; i < 60 && logged.has(isoDate(day)); i++) day.setDate(day.getDate() - 1)
+  return (
+    <Sheet open={open} onClose={onClose} title={t('day.add')}>
+      {open && <EntryForm date={isoDate(day)} empId={empId} pickDate onDone={onClose} onCancel={onClose} />}
     </Sheet>
   )
 }
@@ -75,9 +93,11 @@ function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSav
   )
 }
 
-function EntryForm({ entry, date, empId, onDone, onCancel }: { entry?: Entry; date: string; empId?: string; onDone: () => void; onCancel: () => void }) {
+/** `pickDate` adds a date field on top, for adding time without going through a day first. */
+function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }: { entry?: Entry; date: string; empId?: string; pickDate?: boolean; onDone: () => void; onCancel: () => void }) {
   const { employees, entries, settings } = useStore()
   const { t, locale } = useFmt()
+  const [date, setDate] = useState(firstDate)
   // employees who already have an entry on this day (other than the one being edited)
   const taken = new Set(entries.filter((x) => x.date === date && x.id !== entry?.id).map((x) => x.empId))
   const people = sortByName(employees, locale).filter((e) => !taken.has(e.id) || e.id === entry?.empId)
@@ -88,10 +108,11 @@ function EntryForm({ entry, date, empId, onDone, onCancel }: { entry?: Entry; da
   const [hours, setHours] = useState(entry?.hours?.toString() ?? '')
   const [error, setError] = useState('')
   const [endError, setEndError] = useState('')
-  const isToday = date === isoDate(new Date())
+  const today = isoDate(new Date())
+  const isToday = date === today
 
   const save = () => {
-    if (date > isoDate(new Date())) return setError(t('day.future'))
+    if (date > today) return setError(t('day.future'))
     if (taken.has(emp) && emp !== entry?.empId) return setError(t('entry.duplicate'))
     if (mode === 'times') {
       if (!start) return setError(t('entry.invalid'))
@@ -113,7 +134,13 @@ function EntryForm({ entry, date, empId, onDone, onCancel }: { entry?: Entry; da
 
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); save() }}>
-      <h3 className="form-title">{entry ? t('entry.edit') : t('entry.new')}</h3>
+      {/* the add sheet already says what this is in its title */}
+      {!pickDate && <h3 className="form-title">{entry ? t('entry.edit') : t('entry.new')}</h3>}
+      {pickDate && (
+        <Field label={t('x.date')} error={taken.has(emp) ? t('entry.duplicate') : undefined}>
+          <DateField value={date} onChange={(d) => { setDate(d); setError(''); setEndError('') }} max={today} title={t('x.date')} />
+        </Field>
+      )}
       {!empId && (
         <Field label={t('entry.employee')}>
           <EmployeePicker value={emp} onChange={(id) => { setEmp(id); setEndError('') }} people={people} title={t('entry.employee')} />

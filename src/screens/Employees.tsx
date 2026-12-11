@@ -6,7 +6,7 @@ import type { Period } from '../export'
 import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
 import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
 import { Picker } from '../Picker'
-import { DaySheet } from './Day'
+import { AddEntrySheet, DaySheet } from './Day'
 import { showToast } from '../toast'
 
 export function Employees({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
@@ -132,6 +132,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
   const period = usePeriod()
   const [editing, setEditing] = useState(false)
   const [day, setDay] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   // Marking and un-marking both change what the books say, so both ask first. The question is kept
   // apart from whether its sheet is open, so the text stays put while the sheet slides away.
   const [ask, setAsk] = useState<PayQuestion | null>(null)
@@ -166,7 +167,10 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
         <div className="ledger-pay"><dt>{t('sum.remaining')}</dt><dd className="num">{f.money(r.remaining)}</dd></div>
       </dl>
 
-      <ExportButton emps={[emp]} period={period.period} />
+      <div className="row-2">
+        <button className="btn btn-primary" onClick={() => setAdding(true)}><PlusIcon size={18} />{t('day.add')}</button>
+        <ExportButton emps={[emp]} period={period.period} />
+      </div>
 
       {r.days.length === 0 ? (
         <p className="muted pad">{t('sum.noDays')}</p>
@@ -220,6 +224,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
 
       <EmployeeForm open={editing} emp={emp} onClose={() => setEditing(false)} onDeleted={onBack} />
       <DaySheet date={day} empId={emp.id} onClose={() => setDay(null)} />
+      <AddEntrySheet empId={emp.id} open={adding} onClose={() => setAdding(false)} />
       <ConfirmSheet
         open={asking}
         title={ask?.kind === 'unpay' ? t('pay.markUnpaid') : t('pay.markPaid')}
