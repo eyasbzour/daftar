@@ -5,7 +5,8 @@ import { isoDate, parseDate, useStore } from './store'
 
 /**
  * A month of days to tap on and off, for logging the same time on several days at once.
- * `blocked` days (already logged) and days after `max` can't be picked.
+ * `blocked` days (already logged) and days after `max` can't be picked. `max` (today, from the
+ * one caller) is ringed like today on the calendar.
  */
 export function DaysPicker({ value, onChange, blocked, max }: { value: string[]; onChange: (days: string[]) => void; blocked: Set<string>; max: string }) {
   const { settings } = useStore()
@@ -35,7 +36,7 @@ export function DaysPicker({ value, onChange, blocked, max }: { value: string[];
           const logged = blocked.has(iso)
           return (
             <button
-              key={iso} type="button" className={`pick-day num${logged ? ' is-logged' : ''}`}
+              key={iso} type="button" className={`pick-day num${logged ? ' is-logged' : ''}${iso === max ? ' is-today' : ''}`}
               aria-pressed={value.includes(iso)} disabled={logged || iso > max}
               aria-label={`${f.date(iso)}${logged ? `, ${t('pick.logged')}` : ''}`}
               onClick={() => toggle(iso)}

@@ -441,14 +441,17 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .days-pick-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .pick-day { height: 40px; border-radius: var(--r-s); background: var(--surface-2); font-size: 15px; transition: transform 160ms var(--ease); }
 .pick-day:active:not(:disabled) { transform: scale(0.94); }
+.pick-day.is-today { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent-text); font-weight: 700; }
 .pick-day[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .pick-day:disabled { background: transparent; color: var(--muted); }
 .pick-day.is-logged { text-decoration: line-through; } /* has time already: edit it from the list */
 /* several people at once: a list of boxes to tick */
 .people-pick { display: grid; gap: 8px; }
 .people-pick .list { max-height: 280px; overflow-y: auto; }
+/* All stays in reach while the list scrolls; its shadow is the line the rows pass under */
+.people-pick .check-all-row { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 1px 0 var(--line); }
 .check-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; cursor: pointer; }
-.check-row input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.check-row input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .check-all { font-weight: 600; }
 .same-last { justify-content: flex-start; gap: 8px; }
 .same-last bdi { margin-inline-start: auto; }

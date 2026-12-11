@@ -105,7 +105,7 @@ function PeopleChecklist({ people, value, onChange }: { people: Employee[]; valu
       {people.length > 1 && <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} />}
       <ul className="list">
         {shown.length > 1 && (
-          <li><label className="check-row check-all"><input type="checkbox" checked={allOn} onChange={(e) => set(shown.map((x) => x.id), e.target.checked)} />{t('cal.all')}</label></li>
+          <li className="check-all-row"><label className="check-row check-all"><input type="checkbox" checked={allOn} onChange={(e) => set(shown.map((x) => x.id), e.target.checked)} />{t('cal.all')}</label></li>
         )}
         {shown.map((e) => (
           <li key={e.id}>
@@ -200,7 +200,7 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
         </Group>
       )}
       {many && (
-        <Group label={t('pick.people')} error={pickError}>
+        <Group label={t('pick.people')} error={pickError} hint={emps.length > 0 ? t('bulk.picked', { n: emps.length }) : undefined}>
           <PeopleChecklist people={people} value={emps} onChange={(ids) => { setEmps(ids); clearErrors() }} />
         </Group>
       )}
