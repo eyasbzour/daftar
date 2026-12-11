@@ -87,6 +87,14 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
     const d = ref.current!
     let phase: 'idle' | 'maybe' | 'drag' = 'idle'
     let fromGrab = false, slop = 6, startY = 0, lastY = 0, lastT = 0, dy = 0, velocity = 0
+    let scroller: Element = d // what the finger scrolls: the sheet, or a list inside it with its own scroll
+    const scrollerOf = (el: Element | null): Element => {
+      for (; el && el !== d; el = el.parentElement) {
+        const y = getComputedStyle(el).overflowY
+        if ((y === 'auto' || y === 'scroll') && el.scrollHeight > el.clientHeight) return el
+      }
+      return d
+    }
 
     const onStart = (e: TouchEvent) => {
       if (e.touches.length > 1 || !d.open) return
@@ -97,7 +105,8 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
       // a finger tapping a button drifts a little: only a clear pull drags, or the tap is lost
       // (on iPhone a dragged touch never clicks), as Done in the time picker was
       slop = !fromGrab && target.closest('button, a, input, select, textarea, label') ? 18 : 6
-      if (!fromGrab && d.scrollTop > 0) return // content is scrolled: let it scroll
+      scroller = scrollerOf(target)
+      if (!fromGrab && scroller.scrollTop > 0) return // content is scrolled: let it scroll
       phase = 'maybe'
       startY = lastY = e.touches[0].clientY
       lastT = performance.now()
@@ -109,7 +118,7 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
       dy = y - startY
       if (phase === 'maybe') {
         // the grab bar drags both ways (upwards with resistance); content only downwards from its top
-        if ((dy > slop && (fromGrab || d.scrollTop <= 0)) || (dy < -slop && fromGrab)) phase = 'drag'
+        if ((dy > slop && (fromGrab || scroller.scrollTop <= 0)) || (dy < -slop && fromGrab)) phase = 'drag'
         else if (dy < -slop && !fromGrab) { phase = 'idle'; return } // scrolling the content up
         else return
       }

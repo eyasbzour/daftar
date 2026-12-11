@@ -93,7 +93,7 @@ function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSav
   )
 }
 
-/** Tick everyone a new entry is for. A long list gets a search; "All" ticks everyone shown. */
+/** Tick everyone a new entry is for, found by name or phone; "All" ticks everyone shown. */
 function PeopleChecklist({ people, value, onChange }: { people: Employee[]; value: string[]; onChange: (ids: string[]) => void }) {
   const { t } = useFmt()
   const [q, setQ] = useState('')
@@ -102,7 +102,7 @@ function PeopleChecklist({ people, value, onChange }: { people: Employee[]; valu
   const set = (ids: string[], on: boolean) => onChange(on ? [...new Set([...value, ...ids])] : value.filter((id) => !ids.includes(id)))
   return (
     <div className="people-pick">
-      {people.length > 8 && <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} />}
+      {people.length > 1 && <SearchField value={q} onChange={setQ} placeholder={t('emp.search')} />}
       <ul className="list">
         {shown.length > 1 && (
           <li><label className="check-row check-all"><input type="checkbox" checked={allOn} onChange={(e) => set(shown.map((x) => x.id), e.target.checked)} />{t('cal.all')}</label></li>
