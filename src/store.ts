@@ -5,11 +5,17 @@ export type Lang = 'en' | 'ar'
 export type Theme = 'system' | 'light' | 'dark'
 /** Employees list order: by name, by this month's pay (highest first), or by who worked last. */
 export type EmpSort = 'name' | 'pay' | 'recent'
+/** Pay by the hour (rate, overtime at rate x multiplier) or by the day (a day wage, a fixed amount per extra hour). */
+export type PayBy = 'hour' | 'day'
 
 export type Settings = {
   dayHours: number
   rate: number
   otMult: number
+  payBy: PayBy
+  dayRate: number // the wage for a full working day of dayHours
+  extraRate: number // on day pay, the fixed amount for each hour past dayHours
+  shortDay: 'part' | 'full' // on day pay, a shorter day pays its share of the day wage, or all of it
   currency: string
   lang: Lang
   theme: Theme
@@ -21,7 +27,8 @@ export type Settings = {
 }
 
 /** `updatedAt` (ISO time) is set on every save, so merging two phones can tell which version is newer. */
-export type Employee = { id: string; name: string; phone?: string; rate?: number; updatedAt?: string }
+/** `rate` is an own hourly rate and `dayRate` an own day wage; each one is used under its pay type. */
+export type Employee = { id: string; name: string; phone?: string; rate?: number; dayRate?: number; updatedAt?: string }
 
 /** One stretch of work. Either start+end (end missing = still clocked in) or a plain hours figure. */
 export type Entry = { id: string; empId: string; date: string; start?: string; end?: string; hours?: number; updatedAt?: string }
@@ -48,6 +55,10 @@ const defaults: State = {
     dayHours: 8,
     rate: 0,
     otMult: 1.5,
+    payBy: 'hour',
+    dayRate: 0,
+    extraRate: 0,
+    shortDay: 'part',
     currency: 'ILS',
     lang: navigator.language.startsWith('ar') ? 'ar' : 'en',
     theme: 'system',

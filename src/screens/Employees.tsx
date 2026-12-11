@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
-import { rateOf, summarize, type DayRow } from '../pay'
+import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
 import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
 import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
@@ -94,8 +94,8 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                     <span className="emp-main">
                       <span className="emp-name" dir="auto">{e.name}</span>
                       <span className="emp-sub">
-                        {t('emp.perHour', { rate: f.money(rateOf(e, settings)) })}
-                        {e.rate != null && <span className="tag">{t('emp.ownRate')}</span>}
+                        {t(perKey(settings), { rate: f.money(rateOf(e, settings)) })}
+                        {ownRate(e, settings) != null && <span className="tag">{t('emp.ownRate')}</span>}
                       </span>
                     </span>
                     <span className="emp-figs num">
@@ -149,8 +149,8 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
         <div className="top-title">
           <h1 dir="auto">{emp.name}</h1>
           <p className="muted num">
-            {t('emp.perHour', { rate: f.money(r.rate) })}
-            {emp.rate != null && <span className="tag">{t('emp.ownRate')}</span>}
+            {t(perKey(settings), { rate: f.money(r.rate) })}
+            {ownRate(emp, settings) != null && <span className="tag">{t('emp.ownRate')}</span>}
             {emp.phone && <> <a className="ltr" href={`tel:${emp.phone}`}>{emp.phone}</a></>}
           </p>
         </div>
@@ -342,7 +342,10 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
   const { t } = f
   const [name, setName] = useState(emp?.name ?? '')
   const [phone, setPhone] = useState(emp?.phone ?? '')
-  const [rate, setRate] = useState(emp?.rate?.toString() ?? '')
+  // the own amount for the pay type in use; the other type's own amount is kept as it is
+  const byDay = settings.payBy === 'day'
+  const fallback = defaultRate(settings)
+  const [rate, setRate] = useState((emp ? ownRate(emp, settings) : undefined)?.toString() ?? '')
   const [error, setError] = useState('')
   const [rateError, setRateError] = useState('')
   const [askingDelete, setAskingDelete] = useState(false)
@@ -351,7 +354,8 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
     if (!name.trim()) return setError(t('emp.nameRequired'))
     const r = rate.trim() ? parseNum(rate) : undefined
     if (r !== undefined && !(r >= 0)) return setRateError(t('emp.rateInvalid'))
-    const id = saveEmployee({ id: emp?.id, name: name.trim(), phone: cleanPhone(phone).trim() || undefined, rate: r })
+    const own = byDay ? { rate: emp?.rate, dayRate: r } : { rate: r, dayRate: emp?.dayRate }
+    const id = saveEmployee({ id: emp?.id, name: name.trim(), phone: cleanPhone(phone).trim() || undefined, ...own })
     onClose()
     if (!emp) onCreated?.(id)
   }
@@ -381,8 +385,12 @@ function EmployeeFormBody({ emp, onClose, onCreated, onDeleted }: { emp?: Employ
           onChange={(e) => setPhone(cleanPhone(e.target.value))}
         />
       </Field>
-      <Field label={t('emp.rate')} error={rateError} hint={settings.rate > 0 ? t('emp.rateHint', { rate: f.money(settings.rate) }) : t('emp.rateHintUnset')}>
-        <input type="text" inputMode="decimal" value={rate} placeholder={settings.rate > 0 ? String(settings.rate) : undefined} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} />
+      <Field
+        label={t(byDay ? 'emp.dayRate' : 'emp.rate')}
+        error={rateError}
+        hint={fallback > 0 ? t(byDay ? 'emp.dayRateHint' : 'emp.rateHint', { rate: f.money(fallback) }) : t(byDay ? 'emp.dayRateHintUnset' : 'emp.rateHintUnset')}
+      >
+        <input type="text" inputMode="decimal" value={rate} placeholder={fallback > 0 ? String(fallback) : undefined} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} />
       </Field>
       <div className="actions">
         {emp && <button type="button" className="btn btn-danger" onClick={remove}>{t('emp.delete')}</button>}

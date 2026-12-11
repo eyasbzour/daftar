@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
-import { entryMinutes, isLive, toMin } from '../pay'
+import { defaultRate, entryMinutes, isLive, ownRate, toMin } from '../pay'
 import { clockIn, clockOut, clockOutAll, isoDate, matchesSearch, openEntry, restoreEntries, resumeEntry, sortByName, unaddEntry, useStore, type Employee, type Entry } from '../store'
 import { showToast } from '../toast'
 import { Empty, SearchField, useNow } from '../ui'
@@ -103,9 +103,9 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         <span className="wordmark" role="img" aria-label={t('app.name')} />
       </header>
 
-      {settings.rate === 0 && everyone.some((e) => e.rate == null) && (
+      {defaultRate(settings) === 0 && everyone.some((e) => ownRate(e, settings) == null) && (
         <div className="notice">
-          <span>{t('rate.missing')}</span>
+          <span>{t(settings.payBy === 'day' ? 'rate.missingDay' : 'rate.missing')}</span>
           <button className="btn btn-small" onClick={goSettings}>{t('rate.fix')}</button>
         </div>
       )}
