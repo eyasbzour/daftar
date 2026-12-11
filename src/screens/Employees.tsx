@@ -3,8 +3,8 @@ import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIco
 import { useFmt } from '../i18n'
 import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
-import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useBack, useNow, usePeriod } from '../ui'
+import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
+import { ConfirmSheet, Empty, Field, PeriodPicker, periodWords, SearchField, Sheet, useBack, useNow, usePeriod } from '../ui'
 import { Picker } from '../Picker'
 import { AddEntrySheet, DaySheet } from './Day'
 import { showToast } from '../toast'
@@ -31,9 +31,10 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const [editQueue, setEditQueue] = useState<string[]>([]) // edited one after another, Save or Cancel moving on
   const [editTotal, setEditTotal] = useState(0)
 
-  const now = new Date()
-  const from = isoDate(new Date(now.getFullYear(), now.getMonth(), 1))
-  const to = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+  // the figures follow the period last picked on a person's page, Export all or Pay
+  const period = usePeriod()
+  const { from, to } = period.period
+  const when = periodWords(period, f)
   const sums = new Map(employees.map((e) => [e.id, summarize(e, entries, settings, from, to)]))
   // when each person last worked: "date start", a running shift counting as now
   const last = new Map<string, string>()
@@ -48,15 +49,13 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
     : byName
   const shown = ordered.filter((e) => matchesSearch(e, q))
 
-  // the ticked people's days this month: what Pay would settle (unpaid, or paid before the hours
+  // the ticked people's days in the period: what Pay would settle (unpaid, or paid before the hours
   // changed; not a shift still on the clock) and what Unpay would clear
   const chosen = employees.filter((e) => picked?.has(e.id))
-  const monthDays = chosen.flatMap((e) => summarize(e, entries, settings, from, to, paid).days.map((d) => ({ e, d })))
-  const toPay = monthDays.filter(({ d }) => !d.open && (!d.paid || d.changed))
-  const toUnpay = monthDays.filter(({ d }) => d.paid)
+  const periodDays = chosen.flatMap((e) => summarize(e, entries, settings, from, to, paid).days.map((d) => ({ e, d })))
+  const toPay = periodDays.filter(({ d }) => !d.open && (!d.paid || d.changed))
+  const toUnpay = periodDays.filter(({ d }) => d.paid)
   const askFor = (kind: 'pay' | 'unpay' | 'delete') => {
-    if (kind === 'pay' && !toPay.length) return showToast(t('bulk.nothingToPay'))
-    if (kind === 'unpay' && !toUnpay.length) return showToast(t('bulk.nothingPaid'))
     setAsk(kind)
     setAsking(true)
   }
@@ -72,10 +71,11 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const pick = (ids: string[], on: boolean) => setPicked((p) => { const next = new Set(p); for (const id of ids) if (on) next.add(id); else next.delete(id); return next })
   useBack(picked != null, () => setPicked(null))
   const peopleN = (n: number) => (n === 1 ? t('emp.count1') : t('emp.count', { n }))
-  const question = ask === 'pay'
-    ? t('bulk.payQ', { days: toPay.length, people: peopleN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(toPay.reduce((n, { d }) => n + d.pay - (d.changed ? d.paidAmount : 0), 0)) })
-    : ask === 'unpay' ? t('bulk.unpayQ', { days: toUnpay.length, people: peopleN(new Set(toUnpay.map((x) => x.e.id)).size) })
-    : t('bulk.deleteQ', { people: peopleN(chosen.length) })
+  // Pay and Unpay ask with the period on top, the question following it as it changes
+  const settles = ask === 'pay' ? toPay : toUnpay
+  const question = !settles.length ? t(ask === 'pay' ? 'bulk.nothingToPay' : 'bulk.nothingPaid')
+    : ask === 'pay' ? t('bulk.payQ', { days: toPay.length, people: peopleN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(toPay.reduce((n, { d }) => n + d.pay - (d.changed ? d.paidAmount : 0), 0)) })
+    : t('bulk.unpayQ', { days: toUnpay.length, people: peopleN(new Set(toUnpay.map((x) => x.e.id)).size) })
 
   // A new person lands somewhere in the alphabetical list, so keep the list in place and point
   // at the row instead. A search filter would hide it, so clear the search.
@@ -137,7 +137,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                     <label className="emp-row clock-pick">
                       <input type="checkbox" checked={picked.has(e.id)} onChange={(x) => pick([e.id], x.target.checked)} />
                       <span className="emp-main"><span className="emp-name" dir="auto">{e.name}</span></span>
-                      <span className="emp-figs num"><span>{f.money(r.pay)}</span><span className="muted">{f.hm(r.minutes)} {t('emp.thisMonth')}</span></span>
+                      <span className="emp-figs num"><span>{f.money(r.pay)}</span><span className="muted">{f.hm(r.minutes)} {when}</span></span>
                     </label>
                   ) : (
                   <button className="emp-row" onClick={() => onOpen(e.id)}>
@@ -150,7 +150,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                     </span>
                     <span className="emp-figs num">
                       <span>{f.money(r.pay)}</span>
-                      <span className="muted">{f.hm(r.minutes)} {t('emp.thisMonth')}</span>
+                      <span className="muted">{f.hm(r.minutes)} {when}</span>
                     </span>
                   </button>
                   )}
@@ -179,14 +179,25 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
       )}
       <ConfirmSheet
-        open={asking}
-        title={ask === 'pay' ? t('pay.markPaid') : ask === 'unpay' ? t('pay.markUnpaid') : t('emp.delete')}
-        message={question}
-        confirmLabel={ask === 'pay' ? t('bulk.pay') : ask === 'unpay' ? t('bulk.unpay') : t('common.delete')}
-        danger={ask === 'delete'}
+        open={asking && ask === 'delete'}
+        title={t('emp.delete')}
+        message={t('bulk.deleteQ', { people: peopleN(chosen.length) })}
+        confirmLabel={t('common.delete')}
+        danger
         onConfirm={confirmed}
         onClose={() => setAsking(false)}
       />
+      <Sheet open={asking && ask !== 'delete'} onClose={() => setAsking(false)} title={ask === 'pay' ? t('pay.markPaid') : t('pay.markUnpaid')}>
+        <div className="stack">
+          <PeriodPicker state={period} />
+          <p className="confirm-text">{question}</p>
+          <div className="actions">
+            <span className="spacer" />
+            <button type="button" className="btn btn-ghost" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
+            <button type="button" className="btn btn-primary" disabled={!settles.length} onClick={() => { confirmed(); setAsking(false) }}>{ask === 'pay' ? t('bulk.pay') : t('bulk.unpay')}</button>
+          </div>
+        </div>
+      </Sheet>
       <EmployeeForm
         open={editQueue.length > 0}
         emp={employees.find((e) => e.id === editQueue[0])}

@@ -84,12 +84,16 @@ const en = {
   'emp.noneHint': 'Add the people you pay.',
   'emp.noMatch': 'No one matches "{q}".',
   'emp.exportAll': 'Export all',
-  'emp.thisMonth': 'this month',
-  'emp.perHour': '{rate}/h',
+    'emp.perHour': '{rate}/h',
   'emp.perDay': '{rate}/day',
 
-  'period.week': 'This week',
-  'period.month': 'This month',
+  'period.today': 'Today',
+  'period.week': 'Week',
+  'period.month': 'Month',
+  'when.today': 'today',
+  'when.week': 'this week',
+  'when.month': 'this month',
+  'when.lastMonth': 'last month',
   'period.lastMonth': 'Last month',
   'period.custom': 'Custom',
   'period.from': 'From',
@@ -264,12 +268,12 @@ const en = {
   'bulk.picked': '{n} ticked',
   'bulk.pay': 'Pay',
   'bulk.unpay': 'Unpay',
-  'bulk.payQ': 'Mark {days} days this month paid for {people}? That comes to {amount}.',
-  'bulk.unpayQ': 'Clear the paid mark on {days} days this month for {people}?',
+  'bulk.payQ': 'Mark {days} days paid for {people}? That comes to {amount}.',
+  'bulk.unpayQ': 'Clear the paid mark on {days} days for {people}?',
   'bulk.deleteQ': 'Delete {people} and all of their logged time? You can undo this right after.',
   'bulk.deleted': '{n} deleted',
-  'bulk.nothingToPay': 'Nothing is owed this month for the people ticked.',
-  'bulk.nothingPaid': 'No day this month is marked paid for the people ticked.',
+  'bulk.nothingToPay': 'Nothing is owed in this period for the people ticked.',
+  'bulk.nothingPaid': 'No day in this period is marked paid for the people ticked.',
   'bulk.editStep': 'Edit employee ({i} of {n})',
   'bulk.stop': 'Stop',
   'bulk.skip': 'Skip',
@@ -371,12 +375,16 @@ const ar: Record<Key, string> = {
   'emp.noneHint': 'أضف الأشخاص الذين تدفع لهم.',
   'emp.noMatch': 'لا أحد يطابق "{q}".',
   'emp.exportAll': 'تصدير الكل',
-  'emp.thisMonth': 'هذا الشهر',
-  'emp.perHour': '{rate}/ساعة',
+    'emp.perHour': '{rate}/ساعة',
   'emp.perDay': '{rate}/يوم',
 
-  'period.week': 'هذا الأسبوع',
-  'period.month': 'هذا الشهر',
+  'period.today': 'اليوم',
+  'period.week': 'الأسبوع',
+  'period.month': 'الشهر',
+  'when.today': 'اليوم',
+  'when.week': 'هذا الأسبوع',
+  'when.month': 'هذا الشهر',
+  'when.lastMonth': 'الشهر الماضي',
   'period.lastMonth': 'الشهر الماضي',
   'period.custom': 'مخصص',
   'period.from': 'من',
@@ -551,12 +559,12 @@ const ar: Record<Key, string> = {
   'bulk.picked': 'المحدد: {n}',
   'bulk.pay': 'دفع',
   'bulk.unpay': 'إلغاء الدفع',
-  'bulk.payQ': 'تعليم {days} من أيام هذا الشهر مدفوعة لـ {people}؟ المجموع {amount}.',
-  'bulk.unpayQ': 'إزالة علامة الدفع عن {days} من أيام هذا الشهر لـ {people}؟',
+  'bulk.payQ': 'تعليم {days} من الأيام مدفوعة لـ {people}؟ المجموع {amount}.',
+  'bulk.unpayQ': 'إزالة علامة الدفع عن {days} من الأيام لـ {people}؟',
   'bulk.deleteQ': 'حذف {people} وكل الوقت المسجّل لهم؟ يمكنك التراجع مباشرة بعد ذلك.',
   'bulk.deleted': 'تم حذف {n}',
-  'bulk.nothingToPay': 'لا يوجد أجر مستحق هذا الشهر للأشخاص المحددين.',
-  'bulk.nothingPaid': 'لا يوجد يوم مدفوع هذا الشهر للأشخاص المحددين.',
+  'bulk.nothingToPay': 'لا يوجد أجر مستحق في هذه الفترة للأشخاص المحددين.',
+  'bulk.nothingPaid': 'لا يوجد يوم مدفوع في هذه الفترة للأشخاص المحددين.',
   'bulk.editStep': 'تعديل الموظف ({i} من {n})',
   'bulk.stop': 'إيقاف',
   'bulk.skip': 'تخطٍّ',
@@ -588,6 +596,7 @@ export function formatters(s: Settings) {
   const cur = new Intl.NumberFormat(locale, { style: 'currency', currency: s.currency })
   const dateFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' })
   const longDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
   const hmOf = (mins: number) => {
     const h = Math.floor(mins / 60)
     const m = Math.round(mins % 60)
@@ -637,6 +646,8 @@ export function formatters(s: Settings) {
     decimalHours: (mins: number) => Math.round((mins / 60) * 100) / 100,
     day: (iso: string) => dateFmt.format(parseDate(iso)),
     date: (iso: string) => longDate.format(parseDate(iso)),
+    /** two dates as one span, "8–14 Dec", or one date when they are the same day */
+    span: (from: string, to: string) => shortDate.formatRange(parseDate(from), parseDate(to)),
   }
 }
 
