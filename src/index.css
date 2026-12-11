@@ -495,7 +495,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .today-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .today-group-head h2 { font-size: 13px; font-weight: 700; color: var(--muted); }
 /* clocking several people in or out at once */
-.list-head > .btn { margin-inline-start: auto; } /* Select sits by the sort, at the end */
+.list-head > span { margin-inline-end: auto; } /* the tools after the count sit together at the end */
 .list-head > .pick-all { margin-inline: 14px 6px; } /* the All box lines up with the row boxes below */
 .clock-pick { cursor: pointer; min-height: 72px; }
 .clock-pick input, .pick-all input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }

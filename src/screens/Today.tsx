@@ -167,6 +167,9 @@ export function Today({ goSettings }: { goSettings: () => void }) {
           {everyone.length > 1 && (
             <div className="list-head">
               <span>{picked && t('bulk.picked', { n: pickedIn.length + pickedOut.length })}</span>
+              {!picked && liveCount >= 2 && !q.trim() && (
+                <button className="btn btn-secondary btn-small" onClick={clockEveryoneOut}>{t('today.clockOutAll')}</button>
+              )}
               <button className="btn btn-secondary btn-small" onClick={() => { setChoosing(null); setPicked(picked ? null : new Set()) }}>
                 {picked ? t('common.cancel') : t('today.select')}
               </button>
@@ -178,9 +181,6 @@ export function Today({ goSettings }: { goSettings: () => void }) {
               <div className="today-group-head">
                 <h2>{t('today.onShiftGroup')}</h2>
                 {groupBox(onShift)}
-                {!picked && liveCount >= 2 && !q.trim() && (
-                  <button className="btn btn-secondary btn-small" onClick={clockEveryoneOut}>{t('today.clockOutAll')}</button>
-                )}
               </div>
               <ul className="list">{onShift.map(row)}</ul>
             </section>
