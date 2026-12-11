@@ -4,7 +4,7 @@ import { useFmt } from '../i18n'
 import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../pay'
 import type { Period } from '../export'
 import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, isoDate, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useNow, usePeriod } from '../ui'
+import { ConfirmSheet, Empty, Field, PeriodPicker, SearchField, Sheet, useBack, useNow, usePeriod } from '../ui'
 import { Picker } from '../Picker'
 import { AddEntrySheet, DaySheet } from './Day'
 import { showToast } from '../toast'
@@ -69,7 +69,8 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
     }
     setPicked(null)
   }
-  const pick = (id: string, on: boolean) => setPicked((p) => { const next = new Set(p); if (on) next.add(id); else next.delete(id); return next })
+  const pick = (ids: string[], on: boolean) => setPicked((p) => { const next = new Set(p); for (const id of ids) if (on) next.add(id); else next.delete(id); return next })
+  useBack(picked != null, () => setPicked(null))
   const peopleN = (n: number) => (n === 1 ? t('emp.count1') : t('emp.count', { n }))
   const question = ask === 'pay'
     ? t('bulk.payQ', { days: toPay.length, people: peopleN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(toPay.reduce((n, { d }) => n + d.pay - (d.changed ? d.paidAmount : 0), 0)) })
@@ -113,6 +114,13 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
           {/* with a few people, a quiet line over the list: how many, and a sort that stays as chosen */}
           {employees.length >= 2 && shown.length > 0 && (
             <div className="list-head">
+              {/* All ticks the people the search shows, or clears them once all are ticked */}
+              {picked && shown.length > 1 && (
+                <label className="pick-all">
+                  <input type="checkbox" checked={shown.every((e) => picked.has(e.id))} onChange={(x) => pick(shown.map((e) => e.id), x.target.checked)} />
+                  {t('pick.all')}
+                </label>
+              )}
               <span>{picked ? t('bulk.picked', { n: picked.size }) : employees.length >= 3 && peopleN(shown.length)}</span>
               <button className="btn btn-secondary btn-small" onClick={() => setPicked(picked ? null : new Set())}>{picked ? t('common.cancel') : t('today.select')}</button>
               {employees.length >= 3 && !picked && <Picker className="picker-sort" value={sort} onChange={(v) => saveSettings({ empSort: v as EmpSort })} title={t('emp.sort')}
@@ -127,7 +135,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                 <li key={e.id} id={`emp-${e.id}`} className={e.id === newId ? 'is-new' : undefined}>
                   {picked ? (
                     <label className="emp-row clock-pick">
-                      <input type="checkbox" checked={picked.has(e.id)} onChange={(x) => pick(e.id, x.target.checked)} />
+                      <input type="checkbox" checked={picked.has(e.id)} onChange={(x) => pick([e.id], x.target.checked)} />
                       <span className="emp-main"><span className="emp-name" dir="auto">{e.name}</span></span>
                       <span className="emp-figs num"><span>{f.money(r.pay)}</span><span className="muted">{f.hm(r.minutes)} {t('emp.thisMonth')}</span></span>
                     </label>

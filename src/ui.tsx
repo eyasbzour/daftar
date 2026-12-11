@@ -7,8 +7,23 @@ import type { Period } from './export'
 import { installUpdate, type UpdateState } from './update'
 import { DateField } from './DateField'
 
-/* Android back button: open sheets register a closer here; App pops the newest first. */
+/* Android back button: open sheets and select modes register a closer here; App pops the newest first. */
 export const backStack: (() => void)[] = []
+
+/** While `on`, Android back calls `close` instead of leaving the page. */
+export function useBack(on: boolean, close: () => void) {
+  const ref = useRef(close)
+  useEffect(() => { ref.current = close })
+  useEffect(() => {
+    if (!on) return
+    const fn = () => ref.current()
+    backStack.push(fn)
+    return () => {
+      const i = backStack.indexOf(fn)
+      if (i >= 0) backStack.splice(i, 1)
+    }
+  }, [on])
+}
 
 const DRAWER_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)' // iOS-like drawer curve
 const OPEN_MS = 500
@@ -72,15 +87,7 @@ export function Sheet({ open, onClose, title, toolbar, children }: {
   }, [open])
 
   // Android back closes the newest sheet first
-  useEffect(() => {
-    if (!open) return
-    const close = () => closeRef.current()
-    backStack.push(close)
-    return () => {
-      const i = backStack.indexOf(close)
-      if (i >= 0) backStack.splice(i, 1)
-    }
-  }, [open])
+  useBack(open, () => closeRef.current())
 
   // drag down to close (touch)
   useEffect(() => {

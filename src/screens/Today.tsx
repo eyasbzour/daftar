@@ -4,7 +4,7 @@ import { useFmt } from '../i18n'
 import { defaultRate, entryMinutes, isLive, ownRate, toMin } from '../pay'
 import { clockIn, clockOut, clockOutAll, isoDate, matchesSearch, openEntry, restoreEntries, resumeEntry, sortByName, unaddEntry, useStore, type Employee, type Entry } from '../store'
 import { showToast } from '../toast'
-import { Empty, SearchField, useNow } from '../ui'
+import { Empty, SearchField, useBack, useNow } from '../ui'
 import { EmployeeForm } from './Employees'
 
 
@@ -51,6 +51,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
     for (const id of ids) if (on) next.add(id); else next.delete(id)
     return next
   })
+  useBack(picked != null, () => setPicked(null))
   const pickedIn = others.filter((e) => picked?.has(e.id))
   const pickedOut = onShift.filter((e) => picked?.has(e.id))
   const clockInPicked = () => {
@@ -164,7 +165,8 @@ export function Today({ goSettings }: { goSettings: () => void }) {
             <div className="sticky-search"><SearchField value={q} onChange={setQ} placeholder={t('emp.search')} /></div>
           )}
           {everyone.length > 1 && (
-            <div className="today-tools">
+            <div className="list-head">
+              <span>{picked && t('bulk.picked', { n: pickedIn.length + pickedOut.length })}</span>
               <button className="btn btn-secondary btn-small" onClick={() => { setChoosing(null); setPicked(picked ? null : new Set()) }}>
                 {picked ? t('common.cancel') : t('today.select')}
               </button>
