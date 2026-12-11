@@ -63,14 +63,15 @@ a { color: var(--accent-text); }
 /* ---------- shell ---------- */
 /* 100vh first: WebViews before Chrome 108 do not know dvh, and the tab bar then slides under the
    phone's navigation bar. Newer WebViews take the dvh line, which follows the toolbar's height. */
-.app { display: grid; grid-template-rows: 1fr auto; height: 100vh; height: 100dvh; }
+.app { display: grid; grid-template-rows: 1fr auto; height: 100vh; height: 100dvh; padding-top: var(--safe-top); }
+/* The status bar's height is kept on .app, outside the scrolling screen, so nothing scrolls behind
+   the status bar. The screen has no top padding of its own: a sticky search at top 0 then sits
+   right under the status bar in every WebView, whether or not it counts the scroller's padding. */
 .screen {
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* the padding under the status bar is a variable so a sticky search can pull itself up by
-     exactly that much and no further: past it the box would slide under the status bar */
   --screen-pad: 12px;
-  padding: calc(var(--safe-top) + var(--screen-pad)) 16px 24px;
+  padding: 0 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px; /* no entrance: switching tabs happens all day, and should feel instant */
@@ -78,6 +79,7 @@ a { color: var(--accent-text); }
 /* Children keep their own height and the screen scrolls. Without this a long list shrinks to fit
    (it has overflow: hidden), and the rows below the fold are cut off with nothing to scroll. */
 .screen > * { flex: none; }
+.screen > :first-child { margin-top: var(--screen-pad); }
 
 .tabs {
   display: grid;
@@ -283,7 +285,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 /* the search box stays at the top of the screen while the list under it scrolls */
 .sticky-search {
   position: sticky;
-  top: calc(-1 * var(--screen-pad, 12px));
+  top: 0;
   z-index: 3;
   padding-bottom: 8px;
   margin-bottom: -8px;
@@ -578,7 +580,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 
 /* ---------- a phone held sideways: little height, so everything packs tighter ---------- */
 @media (orientation: landscape) and (max-height: 560px) {
-  .screen { --screen-pad: 6px; padding: calc(var(--safe-top) + var(--screen-pad)) 20px 12px; gap: 10px; }
+  .screen { --screen-pad: 6px; padding: 0 20px 12px; gap: 10px; }
   .top { min-height: 40px; }
   .top h1 { font-size: 20px; }
   .top p { font-size: 13px; }
