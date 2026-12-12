@@ -26,6 +26,7 @@ const defaults: State = {
     bizName: '',
     bizPhone: '',
     autoOutHrs: 0,
+    remindAt: '',
   },
   employees: [],
   entries: [],

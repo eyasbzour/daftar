@@ -4,6 +4,7 @@ import { App as CapApp } from '@capacitor/app'
 import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
 import { translator, useFmt, type Key } from './lib/i18n'
 import { applyAutoClockOut, getState, useStore } from './lib/store'
+import { syncReminders } from './lib/reminders'
 import { backStack } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
 import { ToastHost } from './components/toast'
@@ -23,7 +24,7 @@ const TABS: [Tab, Key, typeof ClockIcon][] = [
 ]
 
 export default function App() {
-  const { settings } = useStore()
+  const { settings, entries, employees } = useStore()
   const { t } = useFmt()
   const [tab, setTab] = useState<Tab>('today')
   const [empId, setEmpId] = useState<string | null>(null)
@@ -70,6 +71,11 @@ export default function App() {
     const sub = CapApp.addListener('resume', () => applyAutoClockOut(getState().settings.autoOutHrs))
     return () => void sub.then((s) => s.remove())
   }, [])
+
+  // keep the still-on-the-clock reminder in step with open shifts and the chosen time
+  useEffect(() => {
+    void syncReminders(getState())
+  }, [settings.remindAt, entries, employees])
 
   return (
     <div className="app">
