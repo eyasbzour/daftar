@@ -302,7 +302,7 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .emp-figs .muted { font-size: 12px; font-weight: 400; }
 /* A person just added: a thin glowing line runs once around the row's border, from the top corner
    on the reading side back to it, then fades. It waits 300ms for the add sheet (CLOSE_MS 280 in
-   ui.tsx) to slide away, takes 900ms round the border, and is gone by 1650ms. The row itself only
+   Sheet.tsx) to slide away, takes 900ms round the border, and is gone by 1650ms. The row itself only
    takes the faintest tint, so the line does the pointing. */
 .list > li { scroll-margin-top: 64px; } /* clear of the sticky search when scrolled to */
 .list > li.is-new { position: relative; }
