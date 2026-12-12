@@ -312,12 +312,21 @@ export function PeriodPicker({ state }: { state: ReturnType<typeof usePeriod> })
         options={PRESETS.map((p) => [p, t(`period.${p}`)])}
       />
       {preset === 'custom' ? (
+        // the date picked always stands: one past the other end brings that end along to the same day
         <div className="row-2">
           <Field label={t('period.from')}>
-            <DateField value={period.from} max={period.to} onChange={(from) => setCustom({ ...period, from })} title={t('period.from')} />
+            <DateField
+              value={period.from} title={t('period.from')}
+              onChange={(from) => setCustom({ from, to: from > period.to ? from : period.to })}
+              note={(d) => (d > period.to ? { text: t('period.movesTo') } : undefined)}
+            />
           </Field>
           <Field label={t('period.to')}>
-            <DateField value={period.to} min={period.from} onChange={(to) => setCustom({ ...period, to })} title={t('period.to')} />
+            <DateField
+              value={period.to} title={t('period.to')}
+              onChange={(to) => setCustom({ from: to < period.from ? to : period.from, to })}
+              note={(d) => (d < period.from ? { text: t('period.movesFrom') } : undefined)}
+            />
           </Field>
         </div>
       ) : (

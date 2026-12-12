@@ -26,6 +26,12 @@ export function isLive(e: Entry, now: number) {
   return m >= 0 && m <= 1440
 }
 
+/** Minutes from one time to another; an end before the start is on the next day. */
+export const minutesBetween = (start: string, end: string) => (toMin(end) - toMin(start) + 1440) % 1440
+
+/** A shift this long is more likely a slip (5 AM for 5 PM) than a real one: the form asks to check it. */
+export const LONG_SHIFT = 16 * 60
+
 /**
  * Worked minutes of one entry: its hours, its start to end (an end before the start ran past
  * midnight), or for a shift still on the clock, the time so far. Every screen and export counts
@@ -35,8 +41,7 @@ export function entryMinutes(e: Entry, now = Date.now()): number {
   if (e.hours != null) return Math.round(e.hours * 60)
   if (!e.start) return 0
   if (!e.end) return openMinutes(e, now)
-  const m = toMin(e.end) - toMin(e.start)
-  return m < 0 ? m + 1440 : m
+  return minutesBetween(e.start, e.end)
 }
 
 /** The person's own amount under the current pay type (an hourly rate, or a day wage), if they have one. */

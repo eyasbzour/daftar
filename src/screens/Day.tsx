@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { ClockCounterClockwiseIcon, PlusIcon } from '@phosphor-icons/react'
 import { useFmt } from '../i18n'
-import { entryMinutes } from '../pay'
+import { entryMinutes, LONG_SHIFT, minutesBetween } from '../pay'
 import { addHours, deleteEntry, isoDate, nowHM, openEntry, parseNum, matchesSearch, restoreEntries, saveEntry, sortByName, useStore, type Employee, type Entry } from '../store'
 import { Field, SearchField, Segmented, Sheet, useNow } from '../ui'
 import { EmployeePicker } from '../EmployeePicker'
 import { DaysPicker } from '../DaysPicker'
-import { TimeField } from '../TimeField'
+import { TimeField, type PickNote } from '../TimeField'
 import { showToast } from '../toast'
 
 export function DaySheet({ date, empId, onClose }: { date: string | null; empId?: string; onClose: () => void }) {
@@ -165,6 +165,19 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
     else { setMode('times'); setStart(last.start!); setEnd(last.end!) }
   }
 
+  // a start with no end is a shift running now, so it can't be later than now
+  const notYet = (a: string) => onlyToday && a > nowHM()
+  /** what a start and an end come to, said in the pickers as they turn and under the fields */
+  const spanNote = (a: string, b: string): PickNote | undefined => {
+    if (!a) return
+    if (!b) return notYet(a) ? { text: t('entry.notYet'), warn: true } : undefined
+    if (a === b) return { text: t('entry.sameTime'), warn: true }
+    const mins = minutesBetween(a, b)
+    const text = t(b < a ? 'entry.overnight' : 'entry.length', { len: f.hm(mins) })
+    return mins >= LONG_SHIFT ? { text: t('entry.checkTimes', { note: text }), warn: true } : { text }
+  }
+  const span = end ? spanNote(start, end) : undefined
+
   const save = () => {
     if (!emps.length) return setPickError(t('pick.noPeople'))
     if (!dates.length) return setPickError(t('pick.noDays'))
@@ -177,6 +190,7 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
       // an entry without an end means "on shift now": only for today, and one per person
       if (!end) {
         if (!onlyToday) return setEndError(t('entry.endRequired'))
+        if (notYet(start)) return setError(t('entry.notYet'))
         const others = entries.filter((e) => e.id !== entry?.id)
         if (emps.some((id) => openEntry(others, id))) return setEndError(t(emps.length > 1 ? 'entry.alreadyOpenSome' : 'entry.alreadyOpen'))
       }
@@ -218,10 +232,10 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
       {mode === 'times' ? (
         <div className="row-2">
           <Field label={t('entry.start')} error={error}>
-            <TimeField value={start} onChange={(v) => { setStart(v); setError('') }} title={t('entry.start')} suggest={!settings.dayStart || (onlyToday && nowHM() < settings.dayStart) ? undefined : settings.dayStart} />
+            <TimeField value={start} onChange={(v) => { setStart(v); setError('') }} title={t('entry.start')} note={(v) => spanNote(v, end)} suggest={!settings.dayStart || (onlyToday && nowHM() < settings.dayStart) ? undefined : settings.dayStart} />
           </Field>
-          <Field label={t('entry.end')} error={endError} hint={start && end && end < start ? t('entry.overnight') : onlyToday ? t('entry.endHint') : undefined}>
-            <TimeField value={end} onChange={(v) => { setEnd(v); setEndError('') }} title={t('entry.end')} clearable suggest={onlyToday || !(start || settings.dayStart) ? undefined : addHours(start || settings.dayStart, settings.dayHours)} />
+          <Field label={t('entry.end')} error={endError || (span?.warn ? span.text : undefined)} hint={span?.text ?? (onlyToday && !end ? t('entry.endHint') : undefined)}>
+            <TimeField value={end} onChange={(v) => { setEnd(v); setEndError('') }} title={t('entry.end')} clearable note={(v) => spanNote(start, v)} suggest={onlyToday || !(start || settings.dayStart) ? undefined : addHours(start || settings.dayStart, settings.dayHours)} />
           </Field>
         </div>
       ) : (
