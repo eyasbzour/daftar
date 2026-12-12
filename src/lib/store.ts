@@ -23,6 +23,8 @@ const defaults: State = {
     lateGrace: 5,
     clock: 12,
     empSort: 'name',
+    bizName: '',
+    bizPhone: '',
   },
   employees: [],
   entries: [],

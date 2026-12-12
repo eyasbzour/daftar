@@ -84,6 +84,16 @@ export function Settings() {
       <header className="top"><h1>{t('nav.settings')}</h1></header>
 
       <section className="group">
+        <h2 className="group-title">{t('set.biz')}</h2>
+        <Field label={t('set.bizName')} hint={t('set.bizHint')}>
+          <input type="text" value={settings.bizName} onChange={(e) => saveSettings({ bizName: e.target.value })} />
+        </Field>
+        <Field label={t('set.bizPhone')}>
+          <input type="tel" inputMode="tel" value={settings.bizPhone} onChange={(e) => saveSettings({ bizPhone: e.target.value })} />
+        </Field>
+      </section>
+
+      <section className="group">
         <h2 className="group-title">{t('set.pay')}</h2>
         <Field label={t('set.payBy')}>
           <Segmented<PayBy> value={settings.payBy} onChange={(payBy) => saveSettings({ payBy })} options={[['hour', t('set.byHour')], ['day', t('set.byDay')]]} />

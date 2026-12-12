@@ -22,6 +22,8 @@ export type Settings = {
   lateGrace: number // minutes after dayStart before a clock-in counts as late
   clock: 12 | 24 // how times are shown and picked; stored as "HH:MM" either way
   empSort: EmpSort // the order of the Employees list
+  bizName: string // printed at the top of exports, or '' for a plain report
+  bizPhone: string
 }
 
 /** `updatedAt` (ISO time) is set on every save, so merging two phones can tell which version is newer. */
