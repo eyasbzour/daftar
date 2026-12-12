@@ -229,7 +229,6 @@ function BackupSection() {
     setAsking(true)
   }
 
-
   return (
     <section className="group">
       <h2 className="group-title">{t('data.title')}</h2>
