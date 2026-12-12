@@ -1,4 +1,4 @@
-import type { Employee, Entry, Payment, State, Tombstone } from './store'
+import type { Employee, Entry, Payment, State, Tombstone } from './types'
 
 /**
  * Merging a backup into the phone's own data: everything the phone lacks is added, and wherever

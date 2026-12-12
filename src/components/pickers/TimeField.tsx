@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ClockIcon } from '@phosphor-icons/react'
 import { useFmt } from '../../lib/i18n'
-import { nowHM, useStore } from '../../lib/store'
-import { Sheet } from '../ui'
-
+import { nowHM } from '../../lib/dates'
+import { useStore } from '../../lib/store'
+import { Sheet } from '../Sheet'
 const ITEM = 44 // px per wheel row; the wheel shows 5 rows with the chosen one in the middle
 const pad = (n: number) => String(n).padStart(2, '0')
 

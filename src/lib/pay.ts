@@ -1,4 +1,4 @@
-import type { Employee, Entry, Payment, Settings } from './store'
+import type { Employee, Entry, Payment, Settings } from './types'
 
 export const toMin = (hm: string) => {
   const [h, m] = hm.split(':').map(Number)

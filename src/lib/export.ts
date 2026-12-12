@@ -5,7 +5,7 @@ import { shareFile } from './files'
 import { formatters, type Fmt } from './i18n'
 import { perKey, summarize, type DayRow } from './pay'
 import { drawPages, pagesToPdf, type Section } from './pdf'
-import type { Employee, State } from './store'
+import type { Employee, State } from './types'
 
 export type Period = { from: string; to: string }
 

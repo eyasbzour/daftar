@@ -3,10 +3,12 @@ import { useFmt } from '../lib/i18n'
 import type { ReadBackup } from '../lib/backup'
 import { choiceFor, mergeStates, type Choice, type Choices, type Conflict } from '../lib/merge'
 import { entryMinutes, ownRate, perKey } from '../lib/pay'
-import { getState, isoDate, replaceState, type Employee, type Entry, type Payment, type State } from '../lib/store'
+import { getState, replaceState } from '../lib/store'
+import { isoDate } from '../lib/dates'
+import { type Employee, type Entry, type Payment, type State } from '../lib/types'
 import { showToast } from '../components/toast'
-import { Segmented, Sheet } from '../components/ui'
-
+import { Segmented } from '../components/ui'
+import { Sheet } from '../components/Sheet'
 export type Backup = Extract<ReadBackup, { ok: true }>
 type Step = 'choose' | 'merge' | 'replace'
 

@@ -1,4 +1,4 @@
-import type { Employee, Entry, Payment, State, Tombstone } from './store'
+import type { Employee, Entry, Payment, State, Tombstone } from './types'
 
 /**
  * A backup is the whole notebook in one JSON file: settings, people, every entry and paid mark.

@@ -1,4 +1,6 @@
-import { useStore, parseDate, type Entry, type Lang, type Settings } from './store'
+import { useStore } from './store'
+import { parseDate } from './dates'
+import { type Entry, type Lang, type Settings } from './types'
 
 const en = {
   'app.name': 'Daftar',
