@@ -11,7 +11,6 @@ import { Empty, SearchField } from '../components/ui'
 import { useBack, useNow } from '../components/hooks'
 import { EmployeeForm } from './Employees'
 
-
 /** Above this many people Today gets a search box. */
 const SEARCH_FROM = 8
 
