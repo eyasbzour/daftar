@@ -24,6 +24,7 @@ export type Settings = {
   empSort: EmpSort // the order of the Employees list
   bizName: string // printed at the top of exports, or '' for a plain report
   bizPhone: string
+  autoOutHrs: number // 0 = off; a shift on the clock longer than this closes at this many hours
 }
 
 /** `updatedAt` (ISO time) is set on every save, so merging two phones can tell which version is newer. */

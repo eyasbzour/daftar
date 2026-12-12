@@ -146,6 +146,13 @@ export function Settings() {
       </section>
 
       <section className="group">
+        <h2 className="group-title">{t('set.remind')}</h2>
+        <Field label={t('set.autoOut')} hint={t('set.autoOutHint')}>
+          <NumberInput value={settings.autoOutHrs} min={0} max={48} suffix={t('unit.h')} onCommit={(autoOutHrs) => saveSettings({ autoOutHrs })} />
+        </Field>
+      </section>
+
+      <section className="group">
         <h2 className="group-title">{t('set.app')}</h2>
         <Field label={t('set.lang')}>
           <Segmented<Lang> value={settings.lang} onChange={(lang) => saveSettings({ lang })} options={[['en', 'English'], ['ar', 'العربية']]} />

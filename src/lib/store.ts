@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { entryMinutes, isLive } from './pay'
+import { autoCloseEnd, entryMinutes, isLive } from './pay'
 import { isoDate, nowHM } from './dates'
 import type { Employee, Entry, Payment, Settings, State, Tombstone } from './types'
 
@@ -25,6 +25,7 @@ const defaults: State = {
     empSort: 'name',
     bizName: '',
     bizPhone: '',
+    autoOutHrs: 0,
   },
   employees: [],
   entries: [],
@@ -205,6 +206,18 @@ export function clockOutAll(now = new Date()): Entry[] {
     deleted: dropped.length ? forget(s, 'entry', dropped, at) : s.deleted,
   }))
   return live
+}
+
+/** Closes shifts that ran past the auto-close cap, at the cap. Returns them as they were, for Undo. */
+export function applyAutoClockOut(maxHrs: number, now = new Date()): Entry[] {
+  if (!(maxHrs > 0)) return []
+  const t = now.getTime()
+  const closing = state.entries.filter((e) => autoCloseEnd(e, maxHrs, t))
+  if (!closing.length) return []
+  const ends = new Map(closing.map((e) => [e.id, autoCloseEnd(e, maxHrs, t)!]))
+  const at = stamp()
+  update((s) => ({ ...s, entries: s.entries.map((e) => (ends.has(e.id) ? { ...e, end: ends.get(e.id), updatedAt: at } : e)) }))
+  return closing
 }
 
 /** Puts entries back exactly as given (Undo): replaces ones that still exist, re-adds deleted ones. */

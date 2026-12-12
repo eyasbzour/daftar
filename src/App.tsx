@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
 import { translator, useFmt, type Key } from './lib/i18n'
-import { useStore } from './lib/store'
+import { applyAutoClockOut, getState, useStore } from './lib/store'
 import { backStack } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
 import { ToastHost } from './components/toast'
@@ -58,6 +58,16 @@ export default function App() {
     if (!Capacitor.isNativePlatform()) return
     void checkForUpdate({ quiet: true })
     const sub = CapApp.addListener('resume', checkIfStale)
+    return () => void sub.then((s) => s.remove())
+  }, [])
+
+  // shifts that ran past the auto-close cap close at the cap when the app opens or returns
+  useEffect(() => {
+    applyAutoClockOut(settings.autoOutHrs)
+  }, [settings.autoOutHrs])
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    const sub = CapApp.addListener('resume', () => applyAutoClockOut(getState().settings.autoOutHrs))
     return () => void sub.then((s) => s.remove())
   }, [])
 
