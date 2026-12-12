@@ -221,6 +221,17 @@ export function applyAutoClockOut(maxHrs: number, now = new Date()): Entry[] {
   return closing
 }
 
+/** Closes the given shifts at the given ends, if they are still on the clock. Returns them as they were. */
+export function closeEntries(ends: { id: string; end: string }[]): Entry[] {
+  const byId = new Map(ends.map((x) => [x.id, x.end]))
+  const live = (e: Entry) => byId.has(e.id) && !!e.start && !e.end && e.hours == null
+  const closing = state.entries.filter(live)
+  if (!closing.length) return []
+  const at = stamp()
+  update((s) => ({ ...s, entries: s.entries.map((e) => (live(e) ? { ...e, end: byId.get(e.id), updatedAt: at } : e)) }))
+  return closing
+}
+
 /** Puts entries back exactly as given (Undo): replaces ones that still exist, re-adds deleted ones. */
 export function restoreEntries(list: Entry[], payments: Payment[] = []) {
   const ids = new Set(list.map((e) => e.id))

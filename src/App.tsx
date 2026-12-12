@@ -5,6 +5,7 @@ import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@ph
 import { translator, useFmt, type Key } from './lib/i18n'
 import { applyAutoClockOut, getState, useStore } from './lib/store'
 import { syncReminders } from './lib/reminders'
+import { applyPendingClosures } from './lib/background'
 import { syncWidget } from './lib/widget'
 import { backStack } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
@@ -67,13 +68,13 @@ export default function App() {
   // shifts that ran past the auto-close cap close at the cap when the app opens or returns;
   // the same moments keep an automatic backup on the phone when the last one is a day old
   useEffect(() => {
-    applyAutoClockOut(settings.autoOutHrs)
+    void applyPendingClosures().then(() => applyAutoClockOut(settings.autoOutHrs))
     void maybeAutoBackup(getState(), APP_VERSION)
   }, [settings.autoOutHrs])
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const sub = CapApp.addListener('resume', () => {
-      applyAutoClockOut(getState().settings.autoOutHrs)
+      void applyPendingClosures().then(() => applyAutoClockOut(getState().settings.autoOutHrs))
       void maybeAutoBackup(getState(), APP_VERSION)
     })
     return () => void sub.then((s) => s.remove())
@@ -82,7 +83,7 @@ export default function App() {
   // keep the still-on-the-clock reminder in step with open shifts and the chosen time
   useEffect(() => {
     void syncReminders(getState())
-  }, [settings.remindAt, entries, employees])
+  }, [settings.remindAt, settings.autoOutHrs, entries, employees])
 
   // and the home-screen widget's picture of who is on the clock
   useEffect(() => {
