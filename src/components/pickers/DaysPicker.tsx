@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
-import { useFmt } from './i18n'
-import { isoDate, parseDate, useStore } from './store'
+import { useFmt } from '../../lib/i18n'
+import { isoDate, parseDate, useStore } from '../../lib/store'
 
 /**
  * A month of days to tap on and off, for logging the same time on several days at once.

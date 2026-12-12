@@ -72,4 +72,4 @@ Release APKs are signed with the key in `~/.daftar/daftar-release.jks`, and its 
 
 ## Stack
 
-React, TypeScript and Vite, wrapped with Capacitor for Android. SheetJS writes the Excel files. Translations are in `src/i18n.ts`, with one key-to-text map per language.
+React, TypeScript and Vite, wrapped with Capacitor for Android. SheetJS writes the Excel files. Translations are in `src/lib/i18n.ts`, with one key-to-text map per language.

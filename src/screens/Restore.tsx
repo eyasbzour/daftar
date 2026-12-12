@@ -1,11 +1,11 @@
 import { Fragment, useState } from 'react'
-import { useFmt } from '../i18n'
-import type { ReadBackup } from '../backup'
-import { choiceFor, mergeStates, type Choice, type Choices, type Conflict } from '../merge'
-import { entryMinutes, ownRate, perKey } from '../pay'
-import { getState, isoDate, replaceState, type Employee, type Entry, type Payment, type State } from '../store'
-import { showToast } from '../toast'
-import { Segmented, Sheet } from '../ui'
+import { useFmt } from '../lib/i18n'
+import type { ReadBackup } from '../lib/backup'
+import { choiceFor, mergeStates, type Choice, type Choices, type Conflict } from '../lib/merge'
+import { entryMinutes, ownRate, perKey } from '../lib/pay'
+import { getState, isoDate, replaceState, type Employee, type Entry, type Payment, type State } from '../lib/store'
+import { showToast } from '../components/toast'
+import { Segmented, Sheet } from '../components/ui'
 
 export type Backup = Extract<ReadBackup, { ok: true }>
 type Step = 'choose' | 'merge' | 'replace'

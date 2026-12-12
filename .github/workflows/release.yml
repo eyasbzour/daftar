@@ -1,6 +1,6 @@
 # Publishes a release when a version tag is pushed: `git tag v1.2.0 && git push origin v1.2.0`.
 # It builds the APK, signs it with the release key kept in the repository's secrets, and attaches
-# it to GitHub release v<version>; installed apps find it through the update check (src/update.ts).
+# it to GitHub release v<version>; installed apps find it through the update check (src/lib/update.ts).
 # A tag that already has a release replaces it: move the tag (git push --force origin v1.2.0) to
 # publish a fixed build under the same version.
 #

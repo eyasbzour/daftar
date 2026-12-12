@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { PlusIcon, XIcon } from '@phosphor-icons/react'
-import { useFmt } from '../i18n'
-import { defaultRate, entryMinutes, isLive, ownRate, toMin } from '../pay'
-import { clockIn, clockOut, clockOutAll, isoDate, matchesSearch, openEntry, restoreEntries, resumeEntry, sortByName, unaddEntry, useStore, type Employee, type Entry } from '../store'
-import { showToast } from '../toast'
-import { Empty, SearchField, useBack, useNow } from '../ui'
+import { useFmt } from '../lib/i18n'
+import { defaultRate, entryMinutes, isLive, ownRate, toMin } from '../lib/pay'
+import { clockIn, clockOut, clockOutAll, isoDate, matchesSearch, openEntry, restoreEntries, resumeEntry, sortByName, unaddEntry, useStore, type Employee, type Entry } from '../lib/store'
+import { showToast } from '../components/toast'
+import { Empty, SearchField, useBack, useNow } from '../components/ui'
 import { EmployeeForm } from './Employees'
 
 

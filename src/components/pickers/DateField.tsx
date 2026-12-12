@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { CalendarBlankIcon } from '@phosphor-icons/react'
-import { useFmt } from './i18n'
-import { isoDate, parseDate } from './store'
+import { useFmt } from '../../lib/i18n'
+import { isoDate, parseDate } from '../../lib/store'
 import { NoteLine, Wheel, type PickNote } from './TimeField'
-import { Sheet } from './ui'
+import { Sheet } from '../ui'
 
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1))
 const daysIn = (y: number, m: number) => new Date(y, m + 1, 0).getDate()

@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { ClockCounterClockwiseIcon, PlusIcon } from '@phosphor-icons/react'
-import { useFmt } from '../i18n'
-import { entryMinutes, LONG_SHIFT, minutesBetween } from '../pay'
-import { addHours, deleteEntry, isoDate, nowHM, openEntry, parseNum, matchesSearch, restoreEntries, saveEntry, sortByName, useStore, type Employee, type Entry } from '../store'
-import { Field, SearchField, Segmented, Sheet, useNow } from '../ui'
-import { EmployeePicker } from '../EmployeePicker'
-import { DaysPicker } from '../DaysPicker'
-import { TimeField, type PickNote } from '../TimeField'
-import { showToast } from '../toast'
+import { useFmt } from '../lib/i18n'
+import { entryMinutes, LONG_SHIFT, minutesBetween } from '../lib/pay'
+import { addHours, deleteEntry, isoDate, nowHM, openEntry, parseNum, matchesSearch, restoreEntries, saveEntry, sortByName, useStore, type Employee, type Entry } from '../lib/store'
+import { Field, SearchField, Segmented, Sheet, useNow } from '../components/ui'
+import { EmployeePicker } from '../components/pickers/EmployeePicker'
+import { DaysPicker } from '../components/pickers/DaysPicker'
+import { TimeField, type PickNote } from '../components/pickers/TimeField'
+import { showToast } from '../components/toast'
 
 export function DaySheet({ date, empId, onClose }: { date: string | null; empId?: string; onClose: () => void }) {
   const f = useFmt()

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
-import { useFmt } from './i18n'
-import { isoDate, useStore } from './store'
-import type { Period } from './export'
-import { installUpdate, type UpdateState } from './update'
-import { DateField } from './DateField'
+import { useFmt } from '../lib/i18n'
+import { isoDate, useStore } from '../lib/store'
+import type { Period } from '../lib/export'
+import { installUpdate, type UpdateState } from '../lib/update'
+import { DateField } from './pickers/DateField'
 
 /* Android back button: open sheets and select modes register a closer here; App pops the newest first. */
 export const backStack: (() => void)[] = []

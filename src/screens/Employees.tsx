@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useState } from 'react'
 import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { useFmt } from '../i18n'
-import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../pay'
-import type { Period } from '../export'
-import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../store'
-import { ConfirmSheet, Empty, Field, PeriodPicker, periodWords, SearchField, Segmented, Sheet, useBack, useNow, usePeriod } from '../ui'
-import { Picker } from '../Picker'
+import { useFmt } from '../lib/i18n'
+import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../lib/pay'
+import type { Period } from '../lib/export'
+import { deleteEmployee, getState, saveSettings, type EmpSort, restoreEmployee, markPaid, matchesSearch, parseNum, saveEmployee, sortByName, useStore, type Employee } from '../lib/store'
+import { ConfirmSheet, Empty, Field, PeriodPicker, periodWords, SearchField, Segmented, Sheet, useBack, useNow, usePeriod } from '../components/ui'
+import { Picker } from '../components/pickers/Picker'
 import { AddEntrySheet, DaySheet } from './Day'
-import { showToast } from '../toast'
+import { showToast } from '../components/toast'
 
 export function Employees({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
   const { employees } = useStore()
@@ -372,7 +372,7 @@ function ExportFormats({ emps, period }: { emps: Employee[]; period: Period }) {
     setBusy(kind)
     setError(false)
     try {
-      const x = await import('../export')
+      const x = await import('../lib/export')
       const go = { xlsx: x.exportExcel, pdf: x.exportPdf, csv: x.exportCsv, text: x.shareText }[kind]
       await go(emps, getState(), period)
     } catch (e) {

@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react'
 import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react'
 import { Capacitor } from '@capacitor/core'
-import { CURRENCIES, useFmt } from '../i18n'
-import { addHours, getState, isoDate, parseNum, saveSettings, useStore, type Lang, type PayBy, type Theme } from '../store'
-import { Field, Segmented, UpdateAction, updateError, updateHint } from '../ui'
-import { Picker } from '../Picker'
-import { TimeField } from '../TimeField'
-import { backupJson, backupName, readBackup } from '../backup'
+import { CURRENCIES, useFmt } from '../lib/i18n'
+import { addHours, getState, isoDate, parseNum, saveSettings, useStore, type Lang, type PayBy, type Theme } from '../lib/store'
+import { Field, Segmented, UpdateAction, updateError, updateHint } from '../components/ui'
+import { Picker } from '../components/pickers/Picker'
+import { TimeField } from '../components/pickers/TimeField'
+import { backupJson, backupName, readBackup } from '../lib/backup'
 import { RestoreSheet, type Backup } from './Restore'
-import { shareFile, textToBase64 } from '../files'
-import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../update'
+import { shareFile, textToBase64 } from '../lib/files'
+import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../lib/update'
 
 /** Keeps the typed text locally and stores the number only once it parses. */
 function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix }: { value: number; onCommit: (n: number) => void; min?: number; max?: number; suffix?: string }) {
