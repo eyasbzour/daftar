@@ -36,7 +36,13 @@ export async function maybeAutoBackup(state: State, version: string, now = new D
   if (!Capacitor.isNativePlatform()) return
   try {
     const autos = await listAutoBackups()
-    if (autos[0] && now.getTime() - autos[0].at < DAY_MS) return
+    if (autos[0] && now.getTime() - autos[0].at < DAY_MS) {
+      // a fresh newest copy skips the save below, but an over-long list still gets pruned to KEEP
+      for (const old of autos.slice(KEEP)) {
+        await Filesystem.deleteFile({ path: `${DIR}/${old.name}`, directory: Directory.Data }).catch(() => {})
+      }
+      return
+    }
     await Filesystem.writeFile({
       path: `${DIR}/${autoBackupName(now)}`,
       data: backupJson(state, version, now),

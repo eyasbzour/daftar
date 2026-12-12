@@ -112,10 +112,10 @@ public class CapWorker extends Worker {
             }
             long ageMin = Duration.between(startDt, now).toMinutes();
             if (ageMin < 0) continue;
-            if (capHrs > 0 && ageMin > capHrs * 60) {
+            if (capHrs > 0 && capHrs < 24 && ageMin > capHrs * 60) {
                 String end = startDt.plusMinutes(Math.round(capHrs * 60)).format(HHMM);
                 closures.put(new JSONObject().put("id", e.optString("id")).put("end", end));
-            } else {
+            } else if (ageMin <= 1440) {
                 openNames.add(names.getOrDefault(e.optString("empId"), "?"));
                 openSince.add(start);
             }
@@ -133,6 +133,7 @@ public class CapWorker extends Worker {
         }
         widget.put("onClock", onClock);
         writeText(new File(context.getFilesDir(), "widget-state.json"), widget.toString());
+        DaftarWidgetProvider.Companion.updateAll(context);
 
         maybeRemind(context, remindAt, remindTitle, openNames, now);
     }
@@ -145,11 +146,12 @@ public class CapWorker extends Worker {
         } catch (Exception badTime) {
             return;
         }
-        if (now.isBefore(at) || now.isAfter(at.plusHours(3))) return;
+        if (now.isBefore(at)) at = at.minusDays(1); // a late-evening reminder's window runs past midnight
+        if (now.isAfter(at.plusHours(3))) return;
 
         File marker = new File(context.getFilesDir(), "remind-marker.txt");
-        String today = now.toLocalDate().toString();
-        if (marker.exists() && today.equals(readText(marker).trim())) return;
+        String posted = marker.exists() ? readText(marker).trim() : "";
+        if (posted.equals(at.toString()) || posted.equals(at.toLocalDate().toString())) return;
 
         NotificationManagerCompat nm = NotificationManagerCompat.from(context);
         if (!nm.areNotificationsEnabled()) return;
@@ -165,7 +167,7 @@ public class CapWorker extends Worker {
         Intent open = new Intent(context, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(
             context, NOTIF_ID, open,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_daftar)
@@ -175,7 +177,7 @@ public class CapWorker extends Worker {
             .setAutoCancel(true)
             .setColor(0xFF1D6B43);
         nm.notify(NOTIF_ID, builder.build());
-        writeText(marker, today);
+        writeText(marker, at.toString());
     }
 
     private static String readText(File file) throws Exception {

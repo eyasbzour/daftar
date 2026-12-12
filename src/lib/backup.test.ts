@@ -51,4 +51,6 @@ test('automatic backup names carry their moment and sort newest last', () => {
   assert.equal(parseAutoBackupName('daftar-backup-2026-12-10.json'), null)
   assert.equal(parseAutoBackupName('daftar-auto-yesterday.json'), null)
   assert.equal(parseAutoBackupName('notes.txt'), null)
+  assert.equal(parseAutoBackupName('daftar-auto-20269999-999999.json'), null) // out-of-range fields do not roll over
+  assert.equal(parseAutoBackupName('daftar-auto-20260230-120000.json'), null)
 })

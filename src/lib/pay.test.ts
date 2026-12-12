@@ -84,4 +84,6 @@ test('auto clock-out: closes at the cap, wraps overnight, leaves the rest alone'
   assert.equal(autoCloseEnd({ ...open('08:00'), end: '10:00' }, 3, now), null) // already closed
   assert.equal(autoCloseEnd({ id: 'x', empId: 'a', date: '2026-12-10', hours: 9 }, 3, now), null) // plain hours
   assert.equal(autoCloseEnd(open('23:00'), 3, now), null) // starts later today
+  assert.equal(autoCloseEnd(open('08:00', '2026-12-09'), 24, now), null) // a day-long cap has no end time to hold it
+  assert.equal(autoCloseEnd(open('08:00', '2026-12-09'), 48, now), null)
 })

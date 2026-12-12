@@ -29,11 +29,12 @@ export function isLive(e: Entry, now: number) {
 
 /**
  * The end "HH:MM" for a shift the auto-close cap has reached: still on the clock, and on it
- * longer than `maxHrs`. Null when the shift is closed, plain hours, not yet started, or under
- * the cap. The end wraps past midnight like a real overnight clock-out.
+ * longer than `maxHrs`. Null when the shift is closed, plain hours, not yet started, under
+ * the cap, or the cap is a day or more (no end time can hold a day-long shift). The end wraps
+ * past midnight like a real overnight clock-out.
  */
 export function autoCloseEnd(e: Entry, maxHrs: number, now: number): string | null {
-  if (!e.start || e.end || e.hours != null || !(maxHrs > 0)) return null
+  if (!e.start || e.end || e.hours != null || !(maxHrs > 0) || maxHrs >= 24) return null
   return minutesSinceStart(e, now) > maxHrs * 60 ? addHours(e.start, maxHrs) : null
 }
 

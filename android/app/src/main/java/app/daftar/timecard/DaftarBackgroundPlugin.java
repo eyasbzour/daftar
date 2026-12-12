@@ -3,7 +3,7 @@ package app.daftar.timecard;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.getcapacitor.annotation.PluginMethod;
+import com.getcapacitor.PluginMethod;
 
 /**
  * Keeps the periodic background check scheduled. Called from the web side whenever open
@@ -15,12 +15,12 @@ public class DaftarBackgroundPlugin extends Plugin {
     @Override
     public void load() {
         super.load();
-        CapWorker.enqueue(getContext());
+        try { CapWorker.enqueue(getContext()); } catch (Exception ignored) { /* a failed schedule must not crash bridge init */ }
     }
 
     @PluginMethod
     public void configure(PluginCall call) {
-        CapWorker.enqueue(getContext());
+        try { CapWorker.enqueue(getContext()); } catch (Exception ignored) { /* the on-open checks still apply */ }
         call.resolve();
     }
 }

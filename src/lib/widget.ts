@@ -29,12 +29,12 @@ export async function syncWidget(state: State) {
   const snap = widgetSnapshot(state)
   const key = JSON.stringify(snap.onClock)
   if (key === lastKey) return
+  lastKey = key
   try {
     await Filesystem.writeFile({
       path: 'widget-state.json',
       data: JSON.stringify(snap),
       directory: Directory.Data,
     })
-    lastKey = key
   } catch { /* the widget is a picture of the app, never a requirement for it */ }
 }

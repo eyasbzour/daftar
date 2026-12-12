@@ -24,3 +24,4 @@
 # drives the background plugin by its registered name: shrinking must keep both.
 -keep class app.daftar.timecard.CapWorker { *; }
 -keep class app.daftar.timecard.DaftarBackgroundPlugin { *; }
+-keep class app.daftar.timecard.DaftarWidgetProvider { *; }

@@ -122,7 +122,10 @@ export async function exportExcel(emps: Employee[], state: State, p: Period) {
   const wb = XLSX.utils.book_new()
   const used = new Set<string>()
   const periodRow = [t('x.period'), `${f.date(p.from)} - ${f.date(p.to)}`]
-  const bizHead: (string | number)[][] = s.bizName ? [[s.bizName], ...(s.bizPhone ? [[s.bizPhone]] : []), []] : []
+  const bizHead: (string | number)[][] = []
+  if (s.bizName) bizHead.push([s.bizName])
+  if (s.bizPhone) bizHead.push([s.bizPhone])
+  if (bizHead.length) bizHead.push([])
 
   const sums = emps.map((e) => ({ e, r: summarize(e, state.entries, s, p.from, p.to, state.paid) }))
 
