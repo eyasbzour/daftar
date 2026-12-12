@@ -5,6 +5,7 @@ import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@ph
 import { translator, useFmt, type Key } from './lib/i18n'
 import { applyAutoClockOut, getState, useStore } from './lib/store'
 import { syncReminders } from './lib/reminders'
+import { syncWidget } from './lib/widget'
 import { backStack } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
 import { ToastHost } from './components/toast'
@@ -82,6 +83,11 @@ export default function App() {
   useEffect(() => {
     void syncReminders(getState())
   }, [settings.remindAt, entries, employees])
+
+  // and the home-screen widget's picture of who is on the clock
+  useEffect(() => {
+    void syncWidget(getState())
+  }, [entries, employees])
 
   return (
     <div className="app">
