@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react'
 import { Capacitor } from '@capacitor/core'
 import { CURRENCIES, useFmt } from '../lib/i18n'
-import { addHours, isoDate } from '../lib/dates'
+import { addHours, isoDate, nowHM } from '../lib/dates'
 import { getState, parseNum, saveSettings, useStore } from '../lib/store'
 import { type Lang, type PayBy, type Theme } from '../lib/types'
 import { Field, Segmented } from '../components/ui'
@@ -10,6 +10,7 @@ import { UpdateAction, updateError, updateHint } from '../components/UpdateActio
 import { Picker } from '../components/pickers/Picker'
 import { TimeField } from '../components/pickers/TimeField'
 import { backupJson, backupName, readBackup } from '../lib/backup'
+import { listAutoBackups, readAutoBackup, type AutoBackup } from '../lib/autobackup'
 import { RestoreSheet, type Backup } from './Restore'
 import { shareFile, textToBase64 } from '../lib/files'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../lib/update'
@@ -227,6 +228,9 @@ function BackupSection() {
   // the backup waiting for a yes, kept apart from whether the sheet is open so its text stays put
   const [pending, setPending] = useState<Backup | null>(null)
   const [asking, setAsking] = useState(false)
+  const [autos, setAutos] = useState<AutoBackup[]>([])
+
+  useEffect(() => { void listAutoBackups().then(setAutos) }, [])
 
   const save = async () => {
     setError('')
@@ -236,6 +240,16 @@ function BackupSection() {
     } catch (e) {
       if (!/cancel|abort/i.test(String(e))) setError(t('data.saveFailed'))
     }
+  }
+
+  const restoreAuto = async (name: string) => {
+    setError('')
+    try {
+      const read = await readAutoBackup(name)
+      if (!read.ok) return setError(t(`data.${read.error}`))
+      setPending(read)
+      setAsking(true)
+    } catch { setError(t('data.readFailed')) }
   }
 
   const chosen = async (file: File | undefined) => {
@@ -267,6 +281,18 @@ function BackupSection() {
         onChange={(e) => { void chosen(e.target.files?.[0]); e.target.value = '' }}
       />
       {error && <span className="field-error" role="alert">{error}</span>}
+      {autos.length > 0 && (
+        <>
+          <p className="field-label" style={{ marginTop: 18 }}>{t('data.autoTitle')}</p>
+          <p className="field-hint">{t('data.autoHint')}</p>
+          {autos.map((a) => (
+            <div className="version-row" key={a.name}>
+              <span className="field-hint">{f.date(isoDate(new Date(a.at)))} · {f.time(nowHM(new Date(a.at)))}</span>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => void restoreAuto(a.name)}>{t('data.restore')}</button>
+            </div>
+          ))}
+        </>
+      )}
       <RestoreSheet backup={pending} open={asking} onClose={() => setAsking(false)} />
     </section>
   )

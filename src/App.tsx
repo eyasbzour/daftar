@@ -8,7 +8,8 @@ import { syncReminders } from './lib/reminders'
 import { backStack } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
 import { ToastHost } from './components/toast'
-import { checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './lib/update'
+import { APP_VERSION, checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './lib/update'
+import { maybeAutoBackup } from './lib/autobackup'
 import { Today } from './screens/Today'
 import { Calendar } from './screens/Calendar'
 import { Employees } from './screens/Employees'
@@ -62,13 +63,18 @@ export default function App() {
     return () => void sub.then((s) => s.remove())
   }, [])
 
-  // shifts that ran past the auto-close cap close at the cap when the app opens or returns
+  // shifts that ran past the auto-close cap close at the cap when the app opens or returns;
+  // the same moments keep an automatic backup on the phone when the last one is a day old
   useEffect(() => {
     applyAutoClockOut(settings.autoOutHrs)
+    void maybeAutoBackup(getState(), APP_VERSION)
   }, [settings.autoOutHrs])
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
-    const sub = CapApp.addListener('resume', () => applyAutoClockOut(getState().settings.autoOutHrs))
+    const sub = CapApp.addListener('resume', () => {
+      applyAutoClockOut(getState().settings.autoOutHrs)
+      void maybeAutoBackup(getState(), APP_VERSION)
+    })
     return () => void sub.then((s) => s.remove())
   }, [])
 
