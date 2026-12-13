@@ -59,7 +59,7 @@ test('an old-shape save migrates: people and time intact, new settings defaulted
   await gotoTab(page, 'Settings')
   await expect(fieldByLabel(page, 'Business name').locator('input')).toHaveValue('')
   await expect(fieldByLabel(page, 'Business phone').locator('input')).toHaveValue('')
-  await expect(fieldByLabel(page, 'Auto-close shifts after').locator('input')).toHaveValue('0')
+  await expect(fieldByLabel(page, 'Auto-close shifts after').locator('input')).toHaveAttribute('placeholder', 'Off')
   expect(errors).toEqual([])
 })
 

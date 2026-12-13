@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { employee, makeState } from '../helpers/state.ts'
-import { fieldByLabel, gotoTab, openDialog, pickTime, seedState } from './helpers/seed.ts'
+import { fieldByLabel, gotoTab, openDialog, pickTime, seedState, storedState } from './helpers/seed.ts'
 
 async function openSettings(page: import('@playwright/test').Page) {
   await page.goto('/')
@@ -122,7 +122,17 @@ test('auto-close hours persist across reload', async ({ page }) => {
   await fieldByLabel(page, 'Auto-close shifts after').locator('input').fill('12')
   await page.reload()
   await gotoTab(page, 'Settings')
-  await expect(fieldByLabel(page, 'Auto-close shifts after').locator('input')).toHaveValue('12')
+  const input = fieldByLabel(page, 'Auto-close shifts after').locator('input')
+  await expect(input).toHaveValue('12')
+
+  // clearing it turns it off, and so does 0
+  for (const off of ['', '0']) {
+    await input.fill('12')
+    await input.fill(off)
+    await input.blur()
+    await expect(input).toHaveValue('')
+    expect((await storedState(page)).settings.autoOutHrs).toBe(0)
+  }
 })
 
 test('the web version offers no reminder, which only the Android app can post', async ({ page }) => {

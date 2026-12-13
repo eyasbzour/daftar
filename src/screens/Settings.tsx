@@ -15,10 +15,15 @@ import { RestoreSheet, type Backup } from './Restore'
 import { shareFile, textToBase64 } from '../lib/files'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../lib/update'
 
-/** Keeps the typed text locally and stores the number only once it parses. */
-function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix }: { value: number; onCommit: (n: number) => void; min?: number; max?: number; suffix?: string }) {
-  const [text, setText] = useState(String(value))
-  const n = parseNum(text)
+/**
+ * Keeps the typed text locally and stores the number only once it parses. `off` is for a number
+ * that 0 turns off: an empty field means 0 too, and shows this word.
+ */
+function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix, off }: { value: number; onCommit: (n: number) => void; min?: number; max?: number; suffix?: string; off?: string }) {
+  const show = (v: number) => (off && !v ? '' : String(v))
+  const read = (s: string) => (off && !s.trim() ? 0 : parseNum(s))
+  const [text, setText] = useState(show(value))
+  const n = read(text)
   const valid = n >= min && n <= max
   return (
     <span className="input-suffix">
@@ -26,15 +31,16 @@ function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix }: { val
         type="text"
         inputMode="decimal"
         value={text}
+        placeholder={off}
         aria-invalid={!valid}
         onChange={(e) => {
           setText(e.target.value)
-          const v = parseNum(e.target.value)
+          const v = read(e.target.value)
           if (v >= min && v <= max) onCommit(v)
         }}
-        onBlur={() => !valid && setText(String(value))}
+        onBlur={() => { if (!valid || (off && !n)) setText(show(value)) }}
       />
-      {suffix && <span className="suffix">{suffix}</span>}
+      {suffix && !(off && !text) && <span className="suffix">{suffix}</span>}
     </span>
   )
 }
@@ -149,7 +155,7 @@ export function Settings() {
       <section className="group">
         <h2 className="group-title">{t('set.remind')}</h2>
         <Field label={t('set.autoOut')} hint={t('set.autoOutHint')}>
-          <NumberInput value={settings.autoOutHrs} min={0} max={23.99} suffix={t('unit.h')} onCommit={(autoOutHrs) => saveSettings({ autoOutHrs })} />
+          <NumberInput value={settings.autoOutHrs} min={0} max={23.99} suffix={t('unit.h')} off={t('set.off')} onCommit={(autoOutHrs) => saveSettings({ autoOutHrs })} />
         </Field>
         {/* only the Android app can post it */}
         {Capacitor.getPlatform() === 'android' && (
