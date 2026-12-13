@@ -118,7 +118,7 @@ export default function App() {
 function UpdateBanner() {
   const state = useUpdate()
   const { t } = useFmt()
-  if ((state.status !== 'available' && state.status !== 'downloading') || isDismissed()) return null
+  if ((state.status !== 'available' && state.status !== 'downloading') || isDismissed(state.version)) return null
   const error = updateError(state, t)
   const hint = updateHint(state, t)
   return (
@@ -130,7 +130,7 @@ function UpdateBanner() {
       </div>
       <UpdateAction state={state} />
       {state.status === 'available' && (
-        <button className="icon-btn" aria-label={t('common.close')} onClick={dismissUpdate}><XIcon size={18} /></button>
+        <button className="icon-btn" aria-label={t('common.close')} onClick={() => dismissUpdate(state.version)}><XIcon size={18} /></button>
       )}
     </div>
   )
