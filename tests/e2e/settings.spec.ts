@@ -125,19 +125,11 @@ test('auto-close hours persist across reload', async ({ page }) => {
   await expect(fieldByLabel(page, 'Auto-close shifts after').locator('input')).toHaveValue('12')
 })
 
-test('reminder time can be set, persists, then cleared', async ({ page }) => {
+test('the web version offers no reminder, which only the Android app can post', async ({ page }) => {
   await seedState(page, makeState({ employees: [employee({ id: 'e1', name: 'Rami' })] }))
   await openSettings(page)
-  await pickTime(page, 'Remind about open shifts at', '21:00')
-  await page.reload()
-  await gotoTab(page, 'Settings')
-  await expect(fieldByLabel(page, 'Remind about open shifts at').locator('button.time-field')).toContainText('9:00')
-
-  await fieldByLabel(page, 'Remind about open shifts at').locator('button.time-field').click()
-  await page.locator('dialog[open]').getByRole('button', { name: 'Clear' }).click()
-  await page.reload()
-  await gotoTab(page, 'Settings')
-  await expect(fieldByLabel(page, 'Remind about open shifts at').locator('button.time-field')).toContainText('Not set')
+  await expect(fieldByLabel(page, 'Auto-close shifts after')).toBeVisible()
+  await expect(fieldByLabel(page, 'Remind about open shifts at')).toHaveCount(0)
 })
 
 test('Arabic switches direction and language, and back', async ({ page }) => {

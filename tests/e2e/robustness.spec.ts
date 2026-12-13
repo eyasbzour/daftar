@@ -60,7 +60,6 @@ test('an old-shape save migrates: people and time intact, new settings defaulted
   await expect(fieldByLabel(page, 'Business name').locator('input')).toHaveValue('')
   await expect(fieldByLabel(page, 'Business phone').locator('input')).toHaveValue('')
   await expect(fieldByLabel(page, 'Auto-close shifts after').locator('input')).toHaveValue('0')
-  await expect(fieldByLabel(page, 'Remind about open shifts at').locator('button.time-field')).toContainText('Not set')
   expect(errors).toEqual([])
 })
 

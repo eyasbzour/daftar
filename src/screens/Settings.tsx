@@ -151,9 +151,12 @@ export function Settings() {
         <Field label={t('set.autoOut')} hint={t('set.autoOutHint')}>
           <NumberInput value={settings.autoOutHrs} min={0} max={23.99} suffix={t('unit.h')} onCommit={(autoOutHrs) => saveSettings({ autoOutHrs })} />
         </Field>
-        <Field label={t('set.remindAt')} hint={t(settings.remindAt ? 'set.remindAtHint' : 'set.remindAtOff')}>
-          <TimeField value={settings.remindAt} onChange={(remindAt) => saveSettings({ remindAt })} title={t('set.remindAt')} clearable suggest="21:00" placeholder={t('set.notSet')} />
-        </Field>
+        {/* only the Android app can post it */}
+        {Capacitor.getPlatform() === 'android' && (
+          <Field label={t('set.remindAt')} hint={t(settings.remindAt ? 'set.remindAtHint' : 'set.remindAtOff')}>
+            <TimeField value={settings.remindAt} onChange={(remindAt) => saveSettings({ remindAt })} title={t('set.remindAt')} clearable suggest="21:00" placeholder={t('set.notSet')} />
+          </Field>
+        )}
       </section>
 
       <section className="group">

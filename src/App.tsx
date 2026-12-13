@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
-import { translator, useFmt, type Key } from './lib/i18n'
-import { applyAutoClockOut, getState, useStore } from './lib/store'
+import { formatters, translator, useFmt, type Key } from './lib/i18n'
+import { applyAutoClockOut, getState, reopenEntries, useStore } from './lib/store'
 import { syncReminders } from './lib/reminders'
 import { applyPendingClosures } from './lib/background'
 import { syncWidget } from './lib/widget'
 import { backStack } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
-import { ToastHost } from './components/toast'
+import { showToast, ToastHost } from './components/toast'
 import { APP_VERSION, checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './lib/update'
 import { maybeAutoBackup } from './lib/autobackup'
 import { Today } from './screens/Today'
@@ -25,6 +25,27 @@ const TABS: [Tab, Key, typeof ClockIcon][] = [
   ['employees', 'nav.employees', UsersIcon],
   ['settings', 'nav.settings', GearSixIcon],
 ]
+
+/**
+ * When the app opens or returns: shifts past the auto-close cap close at it, which is said with
+ * an Undo because it adds paid hours; then an automatic backup is kept if the last is a day old.
+ */
+async function openingChecks() {
+  const pending = await applyPendingClosures()
+  const { settings, employees } = getState()
+  const closed = [...pending, ...applyAutoClockOut(settings.autoOutHrs)]
+  if (closed.length) {
+    const f = formatters(settings)
+    const h = f.hm(settings.autoOutHrs * 60)
+    const name = employees.find((e) => e.id === closed[0].empId)?.name ?? ''
+    showToast(
+      closed.length === 1 ? f.t('toast.autoClosed', { name, date: f.day(closed[0].date), h }) : f.t('toast.autoClosedN', { n: closed.length, h }),
+      () => reopenEntries(closed),
+      15_000,
+    )
+  }
+  void maybeAutoBackup(getState(), APP_VERSION)
+}
 
 export default function App() {
   const { settings, entries, employees } = useStore()
@@ -65,28 +86,22 @@ export default function App() {
     return () => void sub.then((s) => s.remove())
   }, [])
 
-  // shifts that ran past the auto-close cap close at the cap when the app opens or returns;
-  // the same moments keep an automatic backup on the phone when the last one is a day old
-  useEffect(() => {
-    void applyPendingClosures().then(() => { applyAutoClockOut(getState().settings.autoOutHrs); void maybeAutoBackup(getState(), APP_VERSION) })
-  }, [])
+  useEffect(() => { void openingChecks() }, [])
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
-    const sub = CapApp.addListener('resume', () => {
-      void applyPendingClosures().then(() => { applyAutoClockOut(getState().settings.autoOutHrs); void maybeAutoBackup(getState(), APP_VERSION) })
-    })
+    const sub = CapApp.addListener('resume', () => void openingChecks())
     return () => void sub.then((s) => s.remove())
   }, [])
 
   // keep the still-on-the-clock reminder in step with open shifts and the chosen time
   useEffect(() => {
     void syncReminders(getState())
-  }, [settings.remindAt, settings.autoOutHrs, settings.lang, entries, employees])
+  }, [settings.remindAt, settings.autoOutHrs, settings.lang, settings.clock, entries, employees])
 
   // and the home-screen widget's picture of who is on the clock
   useEffect(() => {
     void syncWidget(getState())
-  }, [entries, employees, settings.lang])
+  }, [entries, employees, settings.lang, settings.clock])
 
   return (
     <div className="app">

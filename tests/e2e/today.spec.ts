@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { addHoursHM, employee, entry, hmOf, isoOf, makeState, minutesAgo } from '../helpers/state.ts'
+import { addHoursHM, daysAgoIso, employee, entry, hmOf, isoOf, makeState, minutesAgo } from '../helpers/state.ts'
 import { seedState, storedState } from './helpers/seed.ts'
 
 const rowFor = (page: import('@playwright/test').Page, name: string) =>
@@ -71,6 +71,27 @@ test('auto-close on load closes a shift past the cap at start + cap', async ({ p
 
   await expect.poll(async () => (await storedState(page)).entries.find((e) => e.id === 'x1')?.end).toBe(endHM)
   await expect(rowFor(page, 'Rami').getByRole('button', { name: 'Clock out' })).toHaveCount(0)
+})
+
+test('auto-close says what it closed, and Undo keeps the shift open for good', async ({ page }) => {
+  await seedState(page, makeState({
+    settings: { rate: 20, autoOutHrs: 8 },
+    employees: [employee({ id: 'e1', name: 'Rami' })],
+    entries: [entry({ id: 'x1', empId: 'e1', date: daysAgoIso(40), start: '08:00' })],
+  }))
+  await page.goto('/')
+  const end = async () => (await storedState(page)).entries.find((e) => e.id === 'x1')?.end
+  const toast = page.locator('.toast')
+  await expect(toast).toContainText("Rami's shift from")
+  await expect(toast).toContainText('closed at 8h')
+  expect(await end()).toBe('16:00')
+
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  expect(await end()).toBeUndefined()
+  await page.reload()
+  await expect(rowFor(page, 'Rami')).toBeVisible()
+  await expect(toast).toHaveCount(0)
+  expect(await end()).toBeUndefined()
 })
 
 test('auto-close control: with the cap off (0) the same open shift stays open', async ({ page }) => {
