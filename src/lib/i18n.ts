@@ -604,7 +604,7 @@ const ar: Record<Key, string> = {
   'toast.clockedOutAll': 'تم تسجيل خروج {n}',
   'toast.clockedIn': 'سُجّل دخول {name}',
   'toast.clockedOut': 'سُجّل خروج {name} · {h}',
-  'toast.clockOutDropped': 'مناوبة {name} أقل من دقيقة، فلم تُحفظ',
+  'toast.clockOutDropped': 'دوام {name} أقل من دقيقة، فلم يُحفظ',
   'toast.resumed': 'عاد {name} إلى الدوام',
   'toast.autoClosed': 'كان دوام {name} يوم {date} لا يزال مفتوحًا، فأُغلق عند {h}',
   'toast.autoClosedN': 'سجلات دوام كانت لا تزال مفتوحة فأُغلقت عند {h}: {n}',
