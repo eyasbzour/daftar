@@ -43,7 +43,7 @@ export async function syncBackground(state: State, remindTitle: string) {
   if (key === lastKey) return
   lastKey = key
   try {
-    await Filesystem.writeFile({ path: 'native-state.json', data: JSON.stringify(snap), directory: Directory.Data })
+    await Filesystem.writeFile({ path: 'native-state.json', data: JSON.stringify(snap), directory: Directory.Data, encoding: Encoding.UTF8 })
   } catch { /* the worker reads the previous snapshot; the next change rewrites it */ }
   try { await DaftarBackground.configure() }
   catch { /* no worker on this build: the on-open checks still apply */ }

@@ -47,6 +47,7 @@ export async function maybeAutoBackup(state: State, version: string, now = new D
       path: `${DIR}/${autoBackupName(now)}`,
       data: backupJson(state, version, now),
       directory: Directory.Data,
+      encoding: Encoding.UTF8,
     })
     for (const old of autos.slice(KEEP - 1)) {
       await Filesystem.deleteFile({ path: `${DIR}/${old.name}`, directory: Directory.Data }).catch(() => {})

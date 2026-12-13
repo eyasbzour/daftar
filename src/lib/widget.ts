@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { isLive } from './pay'
 import type { State } from './types'
 
@@ -35,6 +35,7 @@ export async function syncWidget(state: State) {
       path: 'widget-state.json',
       data: JSON.stringify(snap),
       directory: Directory.Data,
+      encoding: Encoding.UTF8,
     })
   } catch { /* the widget is a picture of the app, never a requirement for it */ }
 }
