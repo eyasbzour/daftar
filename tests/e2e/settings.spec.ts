@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { employee, makeState } from '../helpers/state.ts'
-import { fieldByLabel, gotoTab, pickTime, seedState } from './helpers/seed.ts'
+import { fieldByLabel, gotoTab, openDialog, pickTime, seedState } from './helpers/seed.ts'
 
 async function openSettings(page: import('@playwright/test').Page) {
   await page.goto('/')
@@ -22,7 +22,7 @@ test('work start time persists across reload', async ({ page }) => {
   await pickTime(page, 'Work starts at', '07:30')
   await page.reload()
   await gotoTab(page, 'Settings')
-  await expect(fieldByLabel(page, 'Work starts at').locator('button.time-field')).toContainText('7:30')
+  await expect(fieldByLabel(page, 'Work starts at').getByRole('button')).toContainText('7:30')
 })
 
 test('grace period persists across reload', async ({ page }) => {
@@ -65,11 +65,11 @@ test('pay by day then back to hour, with rate and day wage persisting', async ({
 test('currency persists across reload', async ({ page }) => {
   await seedState(page, makeState({ employees: [employee({ id: 'e1', name: 'Rami' })] }))
   await openSettings(page)
-  await fieldByLabel(page, 'Currency').locator('button.picker').click()
-  await page.locator('dialog[open]').getByRole('option', { name: 'USD', exact: true }).click()
+  await fieldByLabel(page, 'Currency').getByRole('button').click()
+  await openDialog(page).getByRole('option', { name: 'USD', exact: true }).click()
   await page.reload()
   await gotoTab(page, 'Settings')
-  await expect(fieldByLabel(page, 'Currency').locator('button.picker')).toContainText('USD')
+  await expect(fieldByLabel(page, 'Currency').getByRole('button')).toContainText('USD')
 })
 
 test('24-hour clock toggle persists and reformats times', async ({ page }) => {
@@ -82,7 +82,7 @@ test('24-hour clock toggle persists and reformats times', async ({ page }) => {
   await page.reload()
   await gotoTab(page, 'Settings')
   await expect(fieldByLabel(page, 'Clock').getByRole('radio', { name: '24-hour', exact: true })).toHaveAttribute('aria-checked', 'true')
-  await expect(fieldByLabel(page, 'Work starts at').locator('button.time-field')).toContainText('08:00')
+  await expect(fieldByLabel(page, 'Work starts at').getByRole('button')).toContainText('08:00')
 })
 
 test('theme persists across reload', async ({ page }) => {
@@ -98,11 +98,11 @@ test('theme persists across reload', async ({ page }) => {
 test('week start persists across reload', async ({ page }) => {
   await seedState(page, makeState({ employees: [employee({ id: 'e1', name: 'Rami' })] }))
   await openSettings(page)
-  await fieldByLabel(page, 'Week starts on').locator('button.picker').click()
-  await page.locator('dialog[open]').getByRole('option', { name: 'Monday', exact: true }).click()
+  await fieldByLabel(page, 'Week starts on').getByRole('button').click()
+  await openDialog(page).getByRole('option', { name: 'Monday', exact: true }).click()
   await page.reload()
   await gotoTab(page, 'Settings')
-  await expect(fieldByLabel(page, 'Week starts on').locator('button.picker')).toContainText('Monday')
+  await expect(fieldByLabel(page, 'Week starts on').getByRole('button')).toContainText('Monday')
 })
 
 test('business name and phone persist across reload', async ({ page }) => {

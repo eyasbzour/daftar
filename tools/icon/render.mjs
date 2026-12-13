@@ -1,7 +1,7 @@
 // Renders tools/icon/icon.html (the word دَفْتَر, centred on its ink) into every icon Daftar ships: the Android launcher icons (legacy,
 // round and both adaptive layers) per density, the web favicon, the in-app wordmark and docs/icon.png for the README. Uses installed Chrome (CHROME overrides the path).
 //   node tools/icon/render.mjs
-import { chromium } from 'playwright-core'
+import { chromium } from '@playwright/test'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 

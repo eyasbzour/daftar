@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { addHoursHM, daysAgoIso, employee, entry, hmOf, isoOf, makeState, minutesAgo } from '../helpers/state.ts'
-import { seedState, storedState } from './helpers/seed.ts'
+import { listRow, seedState, storedState, toast } from './helpers/seed.ts'
 
 const rowFor = (page: import('@playwright/test').Page, name: string) =>
-  page.locator('li.clock-row').filter({ hasText: name })
+  listRow(page, name)
 
 test('clock in puts the person on shift with a since time and timer', async ({ page }) => {
   await seedState(page, makeState({
@@ -32,9 +32,9 @@ test('clock out after a few minutes shows the duration and takes them off shift'
   await rowFor(page, 'Rami').getByRole('button', { name: 'Clock out' }).click()
 
   // The toast carries the kept duration; the exact minute depends on when the click lands.
-  const toast = page.locator('.toast')
-  await expect(toast).toContainText(/Rami clocked out · \d+m/)
-  await expect(toast).not.toContainText('under a minute')
+  const message = toast(page)
+  await expect(message).toContainText(/Rami clocked out · \d+m/)
+  await expect(message).not.toContainText('under a minute')
   await expect(page.getByRole('heading', { name: 'On shift' })).toHaveCount(0)
   await expect(rowFor(page, 'Rami').getByRole('button', { name: 'Clock in' })).toBeVisible()
 })
@@ -81,16 +81,16 @@ test('auto-close says what it closed, and Undo keeps the shift open for good', a
   }))
   await page.goto('/')
   const end = async () => (await storedState(page)).entries.find((e) => e.id === 'x1')?.end
-  const toast = page.locator('.toast')
-  await expect(toast).toContainText("Rami's shift from")
-  await expect(toast).toContainText('closed at 8h')
+  const message = toast(page)
+  await expect(message).toContainText("Rami's shift from")
+  await expect(message).toContainText('closed at 8h')
   expect(await end()).toBe('16:00')
 
-  await toast.getByRole('button', { name: 'Undo' }).click()
+  await message.getByRole('button', { name: 'Undo' }).click()
   expect(await end()).toBeUndefined()
   await page.reload()
   await expect(rowFor(page, 'Rami')).toBeVisible()
-  await expect(toast).toHaveCount(0)
+  await expect(message).toHaveCount(0)
   expect(await end()).toBeUndefined()
 })
 
