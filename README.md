@@ -18,6 +18,8 @@ Daftar (دفتر, "ledger") tracks the hours your employees work and works out w
 - Backup: Settings saves everything (people, time, paid days and settings) to one file you can keep or send to another phone. Restoring a backup either merges it into the phone or replaces everything. Merging adds what the phone doesn't have and lists every place the two differ (a person's details, a day logged differently, the same name added on both phones) with a switch to keep this phone's version or the backup's, and marks the one changed last. Something deleted on one phone is deleted on the other too, unless it was changed after the delete; then you choose. A day paid on either phone stays paid, and the phone keeps its own settings. Either way, Undo right after puts everything back. The Android app also keeps automatic backups on the phone itself, about once a day when the app is opened or returns to the foreground, keeping the newest five. Settings > Your data lists them by date and time, and each one restores the same way as a backup file. They only live on that phone, so a saved backup file is still the copy to keep elsewhere or send to another phone.
 - Shifts left open: Settings > Open shifts can close a shift automatically after a number of hours you set (empty or 0 is off): when the app opens or returns to the foreground, a shift on the clock longer than that is closed at that many hours, and a message says so with an Undo that keeps the shift open. The Android app's background check also looks for shifts past the limit while the app is closed, periodically and from the figures the app last left it, and leaves the closures for the app to apply when it next opens; Android may delay that check, so opening the app is the reliable moment. In the Android app the same section can set a time to be reminded who is still on the clock then: a notification naming everyone who was already on the clock at that time (Android may ask for permission to post it), posted once when a background check runs in the hours after the time set.
 - Home-screen widget (Android): Daftar can be added to the Android Home Screen as a widget that looks like a page of the ledger: how many people are on the clock, then their names with the time each clocked in, as many as fit (the rest as a count of more), so a taller widget shows more. Tapping it opens the app. It shows the last picture of the clock that the app left behind, refreshed as shifts change in the app and by the background check, rather than reading the notebook itself.
+- Getting started: the first time the app opens, a short guide goes through setting the pay, adding a first employee, clocking them in and finding their page, by circling the button to tap next. It can be skipped, and Settings > Show me around plays it again.
+- What's new: after an update a bar offers to show what was added, one feature a page, each acted out in a small animation. Settings opens the same pages any time.
 
 ## How pay is calculated
 
@@ -63,10 +65,11 @@ The app looks for a newer release on GitHub when it starts, when it returns to t
 To publish a new version:
 
 1. Change `version` in `package.json`, for example from `1.0.0` to `1.1.0`. Gradle and the app both read the version from there.
-2. Commit your changes.
-3. Run `npm run release`. It builds the signed APK, pushes, and creates the GitHub release `v1.1.0` with the APK attached.
+2. If the version adds something worth showing, list it in `src/lib/news.ts`, with a demo in `src/components/demos.tsx`, so What's new offers it after the update.
+3. Commit your changes.
+4. Run `npm run release`. It builds the signed APK, pushes, and creates the GitHub release `v1.1.0` with the APK attached.
 
-Or let GitHub build it: after steps 1 and 2, push the commit and a matching tag (`git tag v1.1.0`, then `git push origin main v1.1.0`). The Release workflow in `.github/workflows/release.yml` builds and signs the APK with the key stored in the repository's secrets and publishes the release. Pushing a moved tag (`git push --force origin v1.1.0`) replaces that version's release with a new build.
+Or let GitHub build it: after steps 1 to 3, push the commit and a matching tag (`git tag v1.1.0`, then `git push origin main v1.1.0`). The Release workflow in `.github/workflows/release.yml` builds and signs the APK with the key stored in the repository's secrets and publishes the release. Pushing a moved tag (`git push --force origin v1.1.0`) replaces that version's release with a new build.
 
 ### Signing key
 

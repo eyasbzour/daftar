@@ -51,7 +51,7 @@ export const firstOpen = (() => {
 let written = still || firstOpen // the header's is written once per launch, and not after the Opening
 
 /** The finished word. `id` keeps its mask apart from another copy on the page. */
-function Word({ id, ref }: { id: string; ref?: React.Ref<SVGSVGElement> }) {
+export function Word({ id, ref }: { id: string; ref?: React.Ref<SVGSVGElement> }) {
   const { t } = useFmt()
   return (
     <svg ref={ref} className="wordmark" viewBox="0 0 1000 871" role="img" aria-label={t('app.name')}>

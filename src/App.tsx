@@ -13,6 +13,10 @@ import { showToast, ToastHost } from './components/toast'
 import { APP_VERSION, checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './lib/update'
 import { maybeAutoBackup } from './lib/autobackup'
 import { firstOpen, Opening } from './components/Wordmark'
+import { GuideNote, GuideSetup, PencilRing } from './components/Guide'
+import { WhatsNew } from './components/WhatsNew'
+import { useGuide } from './lib/guide'
+import { markNewsSeen, useUnseenNews } from './lib/news'
 import { Today } from './screens/Today'
 import { Calendar } from './screens/Calendar'
 import { Employees } from './screens/Employees'
@@ -55,6 +59,11 @@ export default function App() {
   const [empId, setEmpId] = useState<string | null>(null)
   const [opening, setOpening] = useState(firstOpen)
   const opened = useCallback(() => setOpening(false), [])
+  const guide = useGuide()
+  const guiding = guide === 'add' || guide === 'clock' || guide === 'see'
+  // the tab the guide's step happens on, when it isn't this one. Adding works on Today only while it is empty.
+  const step = guide === 'see' || (guide === 'add' && employees.length > 0) ? 'employees' : 'today'
+  const elsewhere = guiding && tab !== step && !(guide === 'add' && tab === 'employees') ? step : null
 
   useEffect(() => {
     const html = document.documentElement
@@ -107,9 +116,11 @@ export default function App() {
   }, [entries, employees, settings.lang, settings.clock])
 
   return (
-    <div className="app">
+    <div className={`app${guiding ? ' has-guide' : ''}`}>
+      {guiding && <GuideNote tab={tab} person={tab === 'employees' && empId != null} go={elsewhere && `nav.${elsewhere}`} />}
       <main className="screen" key={tab}>
         <UpdateBanner />
+        {guide === 'done' && !opening && <NewsBanner />}
         {tab === 'today' && <Today goSettings={() => setTab('settings')} />}
         {tab === 'calendar' && <Calendar />}
         {tab === 'employees' && <Employees openId={empId} setOpenId={setEmpId} />}
@@ -126,11 +137,33 @@ export default function App() {
           >
             <Icon size={24} weight={tab === id ? 'fill' : 'regular'} />
             <span>{t(label)}</span>
+            {id === elsewhere && <PencilRing pad={-5} />}
           </button>
         ))}
       </nav>
+      <GuideSetup open={guide === 'setup' && !opening} />
       {opening && <Opening onDone={opened} />}
     </div>
+  )
+}
+
+/** After an update: asks once whether to see what it added. Settings opens the same pages any time. */
+function NewsBanner() {
+  const unseen = useUnseenNews()
+  const [features] = useState(unseen) // the pages stay while the bar goes
+  const { t } = useFmt()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      {unseen.length > 0 && (
+        <div className="update-banner" role="status">
+          <div className="update-text"><span>{t('news.updated')}</span></div>
+          <button className="btn btn-primary btn-small" onClick={() => { setOpen(true); markNewsSeen() }}>{t('news.title')}</button>
+          <button className="icon-btn" aria-label={t('common.close')} onClick={markNewsSeen}><XIcon size={18} /></button>
+        </div>
+      )}
+      <WhatsNew open={open} features={features} onClose={() => setOpen(false)} />
+    </>
   )
 }
 

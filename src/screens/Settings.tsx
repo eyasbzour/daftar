@@ -12,6 +12,9 @@ import { TimeField } from '../components/pickers/TimeField'
 import { backupJson, backupName, readBackup } from '../lib/backup'
 import { listAutoBackups, readAutoBackup, type AutoBackup } from '../lib/autobackup'
 import { RestoreSheet, type Backup } from './Restore'
+import { WhatsNew } from '../components/WhatsNew'
+import { setGuide } from '../lib/guide'
+import { newsSince } from '../lib/news'
 import { shareFile, textToBase64 } from '../lib/files'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../lib/update'
 
@@ -19,7 +22,7 @@ import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOP
  * Keeps the typed text locally and stores the number only once it parses. `off` is for a number
  * that 0 turns off: an empty field means 0 too, and shows this word.
  */
-function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix, off }: { value: number; onCommit: (n: number) => void; min?: number; max?: number; suffix?: string; off?: string }) {
+export function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix, off }: { value: number; onCommit: (n: number) => void; min?: number; max?: number; suffix?: string; off?: string }) {
   const show = (v: number) => (off && !v ? '' : String(v))
   const read = (s: string) => (off && !s.trim() ? 0 : parseNum(s))
   const [text, setText] = useState(show(value))
@@ -84,6 +87,7 @@ export function Settings() {
   const { t } = f
   const weekday = new Intl.DateTimeFormat(f.locale, { weekday: 'long' })
   const byDay = settings.payBy === 'day'
+  const [news, setNews] = useState(false)
   const dayName = (d: number) => weekday.format(new Date(2026, 0, 4 + d)) // 4 Jan 2026 is a Sunday
 
   return (
@@ -210,6 +214,11 @@ export function Settings() {
               </button>
             )}
         </div>
+        <div className="backup-actions">
+          <button className="btn btn-secondary" onClick={() => setNews(true)}>{t('news.title')}</button>
+          <button className="btn btn-secondary" onClick={() => setGuide('setup')}>{t('guide.again')}</button>
+        </div>
+        <WhatsNew open={news} features={newsSince()} onClose={() => setNews(false)} />
         <dl className="about">
           <div>
             <dt>{t('about.developedBy')}</dt>

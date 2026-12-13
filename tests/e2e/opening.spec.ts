@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-test.use({ storageState: { cookies: [], origins: [] } })
+// a first start, without the guide that follows the opening
+test.use({ storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4173', localStorage: [{ name: 'daftar.guide', value: 'done' }] }] } })
 
 test('the opening plays on the first start only, and a tap skips it', async ({ page }) => {
   await page.goto('/')

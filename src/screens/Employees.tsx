@@ -10,6 +10,8 @@ import { ConfirmSheet, Sheet } from '../components/Sheet'
 import { Empty, Field, SearchField, Segmented } from '../components/ui'
 import { PeriodPicker, periodWords, usePeriod } from '../components/PeriodPicker'
 import { useBack, useNow } from '../components/hooks'
+import { PencilRing } from '../components/Guide'
+import { guidePerson, useGuide } from '../lib/guide'
 import { Picker } from '../components/pickers/Picker'
 import { AddEntrySheet, DaySheet } from './Day'
 import { showToast } from '../components/toast'
@@ -28,6 +30,8 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const guide = useGuide()
+  const guided = guide === 'see' ? guidePerson(sortByName(employees, f.locale), entries) : undefined
   const [newId, setNewId] = useState<string | null>(null)
   // ticking people to pay, unpay, edit or delete several at once; null while not choosing
   const [picked, setPicked] = useState<Set<string> | null>(null)
@@ -124,7 +128,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
           {employees.length > 0 && (
             <button className="btn btn-secondary btn-small" onClick={() => setExporting(true)}><ExportIcon size={18} />{t('emp.exportAll')}</button>
           )}
-          <button className="icon-btn icon-btn-accent" aria-label={t('emp.add')} onClick={() => setAdding(true)}><PlusIcon size={20} weight="bold" /></button>
+          <button className="icon-btn icon-btn-accent" aria-label={t('emp.add')} onClick={() => setAdding(true)}><PlusIcon size={20} weight="bold" />{guide === 'add' && employees.length > 0 && <PencilRing pad={3} />}</button>
         </div>
       </header>
 
@@ -132,7 +136,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
         <Empty
           title={t('emp.none')}
           hint={t('emp.noneHint')}
-          action={<button className="btn btn-primary" onClick={() => setAdding(true)}><PlusIcon size={18} />{t('emp.add')}</button>}
+          action={<button className="btn btn-primary" onClick={() => setAdding(true)}><PlusIcon size={18} />{t('emp.add')}{guide === 'add' && <PencilRing />}</button>}
         />
       ) : (
         <>
@@ -178,6 +182,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                       <span>{f.money(r.pay)}</span>
                       <span className="muted">{f.hm(r.minutes)} {when}</span>
                     </span>
+                    {e === guided && <PencilRing pad={-6} />}
                   </button>
                   )}
                   {e.id === newId && (

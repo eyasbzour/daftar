@@ -10,6 +10,8 @@ import { showToast } from '../components/toast'
 import { Empty, SearchField } from '../components/ui'
 import { useBack, useNow } from '../components/hooks'
 import { Wordmark } from '../components/Wordmark'
+import { PencilRing } from '../components/Guide'
+import { useGuide } from '../lib/guide'
 import { EmployeeForm } from './Employees'
 
 /** Above this many people Today gets a search box. */
@@ -22,6 +24,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
   const now = useNow(20_000)
   const today = isoDate(now)
   const [adding, setAdding] = useState(false)
+  const guide = useGuide()
   const [choosing, setChoosing] = useState<string | null>(null)
   const [q, setQ] = useState('')
   // ticking people to clock several in or out at once; null while not choosing
@@ -121,6 +124,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         {choosing !== emp.id && (
           <button className={`btn ${open ? 'btn-ink' : 'btn-primary'}`} onClick={() => (open ? doClockOut(emp, open) : onClockIn())}>
             {open ? t('clock.out') : t('clock.in')}
+            {guide === 'clock' && emp === others[0] && <PencilRing />}
           </button>
         )}
         {choosing === emp.id && (
@@ -161,7 +165,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         <Empty
           title={t('today.empty')}
           hint={t('today.emptyHint')}
-          action={<button className="btn btn-primary" onClick={() => setAdding(true)}><PlusIcon size={18} />{t('emp.add')}</button>}
+          action={<button className="btn btn-primary" onClick={() => setAdding(true)}><PlusIcon size={18} />{t('emp.add')}{guide === 'add' && <PencilRing />}</button>}
         />
       ) : (
         <>

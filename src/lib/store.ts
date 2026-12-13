@@ -46,6 +46,8 @@ function load(): State {
 }
 
 let state = load()
+/** Nothing was saved on this device before this start. */
+export const firstStart = state === defaults
 const subs = new Set<() => void>()
 
 function update(fn: (s: State) => State) {

@@ -534,6 +534,148 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .opening.is-leaving .opening-cover { visibility: hidden; }
 @keyframes cover-open { to { transform: rotateY(105deg); } } /* from the right, as an Arabic notebook does */
 
+/* ---------- the first-run guide: a note over the screen, and a pencil loop round the next button ---------- */
+.app.has-guide { grid-template-rows: auto 1fr auto; }
+.guide {
+  display: grid; gap: 2px; padding: 12px 8px 4px 16px;
+  border-bottom: 1px solid var(--line);
+  background: light-dark(oklch(0.96 0.03 85), oklch(0.27 0.03 85)); /* the icon's margin rule, as paper */
+}
+[dir="rtl"] .guide { padding: 12px 16px 4px 8px; }
+.guide-text { min-height: 2.8em; max-width: 60ch; line-height: 1.4; font-weight: 600; text-wrap: pretty; animation: fade 240ms ease both; }
+.guide-foot { display: flex; align-items: center; gap: 4px; }
+.guide-count { display: flex; gap: 5px; margin-inline-end: auto; }
+.guide-count i { width: 18px; height: 3px; border-radius: 2px; background: light-dark(oklch(0.84 0.05 80), oklch(0.42 0.04 80)); }
+.guide-count .is-past { background: light-dark(oklch(0.62 0.09 75), oklch(0.68 0.08 78)); }
+.guide-count .is-now { background: var(--text); }
+.guide .btn-ghost { color: light-dark(oklch(0.42 0.05 70), oklch(0.82 0.04 80)); }
+.guide .btn-secondary { background: var(--surface); }
+.pencil-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.pencil-ring path {
+  fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85;
+  stroke-dasharray: 100 100; animation: ring-draw 760ms cubic-bezier(0.45, 0, 0.25, 1) 320ms both;
+}
+@keyframes ring-draw { from { stroke-dashoffset: 101; } }
+
+/* ---------- what's new ---------- */
+.news { display: grid; gap: 12px; }
+.news-pages { display: flex; gap: 16px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.news-pages::-webkit-scrollbar { display: none; }
+.news-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: grid; align-content: start; gap: 4px; }
+.news-page h3 { margin-top: 12px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.news-page p { min-height: 4.2em; line-height: 1.4; text-wrap: pretty; }
+.news-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.news-foot .btn { justify-self: end; min-width: 96px; }
+.news-dots { display: flex; gap: 6px; }
+.news-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background-color 200ms var(--ease); }
+.news-dots .is-now { background: var(--accent); }
+
+/* ---------- demos (components/demos.tsx): keyframes end on the resting styles ---------- */
+.news-stage { border-radius: 16px; overflow: hidden; background: var(--surface-2); }
+/* a page swiped towards shows its first frame, and plays once it is the one in view */
+.news-page:not(.is-now) .demo, .news-page:not(.is-now) .demo * { animation-play-state: paused; }
+.demo { position: relative; height: 272px; overflow: hidden; }
+@keyframes demo-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes demo-out { from { opacity: 1; } }
+/* two texts in one place, the second taking over from the first at --d */
+.demo-swap { display: grid; justify-items: start; }
+.demo-swap > * { grid-area: 1 / 1; }
+.demo-swap > :first-child { opacity: 0; animation: demo-out 200ms ease var(--d) both; }
+.demo-swap > :last-child { animation: fade 200ms ease var(--d) both; }
+
+/* widget: 4 rows tall; it starts at 2, and the hand pulls its lower edge down */
+.demo-home { background: linear-gradient(160deg, light-dark(oklch(0.88 0.035 175), oklch(0.34 0.035 190)), light-dark(oklch(0.8 0.05 150), oklch(0.25 0.035 160))); }
+.demo-apps { position: absolute; inset: auto 24px 18px; display: grid; grid-template-columns: repeat(4, 40px); justify-content: space-between; row-gap: 16px; }
+.demo-apps i { height: 40px; border-radius: 12px; background: light-dark(oklch(1 0 0 / 0.5), oklch(1 0 0 / 0.13)); }
+.demo-widget {
+  position: absolute; inset: 20px 24px auto; height: 170px; padding: 12px 16px; color: #f3f9f4;
+  background: linear-gradient(135deg, #1f7a48, #00572d);
+  clip-path: inset(0 0 0 0 round 16px); /* the widget's own colours: android values/widget.xml */
+  animation: demo-land 420ms var(--ease) 80ms both, demo-taller 760ms cubic-bezier(0.77, 0, 0.175, 1) 1700ms both;
+}
+@keyframes demo-land { from { opacity: 0; transform: scale(0.94); } }
+@keyframes demo-taller { from { clip-path: inset(0 0 40px 0 round 16px); } }
+.demo-widget strong { display: flex; align-items: center; gap: 10px; height: 32px; padding-bottom: 6px; font-size: 18px; }
+.demo-widget .wordmark { width: 32px; color: inherit; }
+.demo-widget > span { position: relative; display: flex; justify-content: space-between; align-items: center; height: 28px; border-top: 1px solid #f3f9f424; font-size: 14px; animation: demo-rise 320ms var(--ease) var(--d) both; }
+/* the margin rule between the names and the times, as on the widget */
+.demo-widget > span > span { display: grid; align-items: center; width: 84px; height: 100%; padding-inline-start: 12px; border-inline-start: 1.5px solid #f0c27b; color: #bfe3cd; }
+.demo-widget em { position: absolute; inset-inline-start: 16px; top: 103px; font-style: normal; font-size: 12px; color: #bfe3cd; opacity: 0; animation: demo-more 1900ms linear both; }
+@keyframes demo-more { 0%, 35% { opacity: 0; } 45%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.demo-hand { position: absolute; top: 186px; left: calc(50% - 14px); color: light-dark(oklch(0.24 0.012 150), #fff); filter: drop-shadow(0 2px 4px oklch(0 0 0 / 0.3)); opacity: 0; animation: demo-pull 1900ms linear 1150ms both; }
+@keyframes demo-pull {
+  0% { opacity: 0; transform: translateY(-16px); }
+  14%, 29% { opacity: 1; transform: translateY(-40px); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  69%, 82% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+/* auto-close: twelve hours go by in 2.2s, then the row lets go and the message comes up */
+.demo-auto { display: grid; justify-items: center; align-content: start; gap: 12px; padding: 14px 16px; }
+.demo-clock { width: 84px; height: 84px; stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.demo-clock circle { fill: var(--surface); stroke: var(--line); }
+.demo-clock line { stroke: var(--muted); stroke-width: 2; }
+.demo-clock .demo-pin { fill: var(--accent); stroke: none; }
+.demo-clock .demo-hour { stroke: var(--text); stroke-width: 5; transform: rotate(600deg); animation: demo-hour 2200ms cubic-bezier(0.45, 0, 0.25, 1) 500ms both; }
+.demo-clock .demo-minute { stroke: var(--accent); stroke-width: 3.5; transform: rotate(4320deg); animation: demo-minute 2200ms cubic-bezier(0.45, 0, 0.25, 1) 500ms both; }
+@keyframes demo-hour { from { transform: rotate(240deg); } }
+@keyframes demo-minute { from { transform: rotate(0deg); } }
+.demo-shift { position: relative; width: 100%; flex-wrap: nowrap; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; --d: 2800ms; }
+.demo-shift > * { position: relative; }
+.demo-shift > .demo-shift-live { position: absolute; inset: 0; background: var(--accent-soft); opacity: 0; animation: demo-out 300ms ease 2800ms both; }
+.demo-count { height: 24px; line-height: 24px; overflow: hidden; opacity: 0; animation: demo-out 300ms ease 2800ms both; }
+.demo-count > span { display: grid; justify-items: end; transform: translateY(-288px); animation: demo-count 2200ms cubic-bezier(0.45, 0, 0.25, 1) 500ms both; }
+.demo-count i { font-style: normal; height: 24px; white-space: nowrap; }
+@keyframes demo-count { from { transform: none; } }
+.demo .demo-toast { width: 100%; padding-block: 8px; font-size: 13px; line-height: 1.35; animation: demo-rise 360ms var(--ease) 3150ms both; }
+.demo-toast > :first-child { flex: 1; }
+.demo-toast .toast-undo { min-height: 0; padding-inline: 8px; }
+
+/* reminder: the minute turns, and the notification drops in from the top with a short buzz */
+.demo-night { display: grid; justify-items: center; align-content: start; gap: 26px; padding: 44px 16px; color: oklch(0.95 0.006 150); background: radial-gradient(120% 90% at 50% 0%, oklch(0.36 0.06 165), oklch(0.2 0.03 170)); }
+.demo-time { justify-items: center; font-size: 46px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; --d: 800ms; }
+.demo-note { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 18px; background: oklch(0.98 0.004 150 / 0.94); color: oklch(0.21 0.012 150); animation: demo-drop 520ms var(--ease) 1150ms both, demo-buzz 260ms linear 1480ms; }
+.demo-note > :last-child { display: grid; font-size: 14px; }
+.demo-note strong { font-size: 15px; }
+.demo-note-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #00572d; color: #f3f9f4; flex: none; }
+@keyframes demo-drop { from { opacity: 0; transform: translateY(-120px); } }
+@keyframes demo-buzz { 20%, 60% { translate: -2px; } 40%, 80% { translate: 2px; } }
+
+/* backups: 7 days of copies; each lands on top and pushes the rest down, and the fold is after 5 */
+.demo-backups { display: grid; place-items: center; }
+.demo-pile { width: min(78%, 280px); height: 220px; overflow: hidden; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
+.demo-pile ul { animation: demo-pile 3080ms both 250ms; }
+/* seven hops, one row each, every hop easing out */
+@keyframes demo-pile {
+  0% { transform: translateY(-308px); animation-timing-function: var(--ease); }
+  14.28% { transform: translateY(-264px); animation-timing-function: var(--ease); }
+  28.57% { transform: translateY(-220px); animation-timing-function: var(--ease); }
+  42.85% { transform: translateY(-176px); animation-timing-function: var(--ease); }
+  57.14% { transform: translateY(-132px); animation-timing-function: var(--ease); }
+  71.42% { transform: translateY(-88px); animation-timing-function: var(--ease); }
+  85.71% { transform: translateY(-44px); animation-timing-function: var(--ease); }
+  100% { transform: none; }
+}
+.demo-pile li { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; font-size: 15px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.demo-pile li > span { flex: 1; color: var(--text); }
+.demo-pile li > :last-child { color: var(--accent); animation: demo-tick 260ms var(--ease) calc(var(--d) + 220ms) both; }
+@keyframes demo-tick { from { opacity: 0; transform: scale(0.6); } }
+
+/* report: the sheet of paper slides in, then the name and the phone are written on it */
+.demo-desk { display: grid; justify-items: center; padding-top: 26px; }
+.demo-paper { width: min(82%, 320px); height: 280px; padding: 20px; background: oklch(0.995 0.002 150); color: oklch(0.21 0.012 150); box-shadow: 0 10px 30px oklch(0.2 0.02 150 / 0.22); transform: rotate(-1.2deg); animation: demo-paper 560ms var(--ease) 100ms both; }
+@keyframes demo-paper { from { opacity: 0; transform: translateY(60px) rotate(1.5deg); } }
+.demo-write { display: block; width: fit-content; animation: demo-write 680ms cubic-bezier(0.45, 0, 0.25, 1) var(--d) both; }
+[dir="rtl"] strong.demo-write { animation-name: demo-write-rtl; }
+@keyframes demo-write { from { clip-path: inset(-4px 100% -4px 0); } to { clip-path: inset(-4px -4px -4px 0); } }
+@keyframes demo-write-rtl { from { clip-path: inset(-4px 0 -4px 100%); } to { clip-path: inset(-4px 0 -4px -4px); } }
+strong.demo-write { font-size: 21px; letter-spacing: -0.01em; }
+span.demo-write { font-size: 13px; color: oklch(0.48 0.012 150); }
+.demo-paper table { width: 100%; margin-top: 16px; border-collapse: collapse; font-size: 13px; }
+.demo-paper th, .demo-paper td { padding: 8px 0; text-align: start; border-bottom: 1px solid oklch(0.9 0.007 150); }
+.demo-paper th { color: oklch(0.48 0.012 150); font-size: 12px; }
+.demo-paper :is(th, td):last-child { text-align: end; }
+
 /* ---------- toast ---------- */
 .toast-host {
   position: fixed; inset-inline: 16px; bottom: calc(var(--safe-bottom) + 80px); z-index: 20;
@@ -661,5 +803,6 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color, box-shadow !important; scroll-behavior: auto !important; }
   .btn:active, .icon-btn:active, .cal-day:active, .day-paid:active svg { transform: none !important; }
   .toast, .cal.from-next, .cal.from-prev { animation-name: fade !important; }
+  .demo, .demo *, .pencil-ring path { animation: none !important; } /* a demo is its last frame */
   .row-trace { display: none !important; } /* the ring that runs round a new row: its colour flash stays */
 }
