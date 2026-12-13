@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useFmt } from '../lib/i18n'
 import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../lib/pay'
@@ -170,7 +170,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
           )}
           {shown.length === 0 && <p className="muted pad">{t('emp.noMatch', { q })}</p>}
           {shown.length > 0 && <ul className={`list${picking}`}>
-            {shown.map((e) => {
+            {shown.map((e, i) => {
               const r = sums.get(e.id)!
               return (
                 <li key={e.id} id={`emp-${e.id}`} className={e.id === newId ? 'is-new' : undefined}>
@@ -189,11 +189,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
                     </span>
                     {e === guided && <PencilRing pad={-6} />}
                   </button>
-                  {e.id === newId && (
-                    <svg className="row-trace" aria-hidden="true">
-                      <rect width="100%" height="100%" rx="8" pathLength={100} />
-                    </svg>
-                  )}
+                  {e.id === newId && <RowTrace first={i === 0} last={i === shown.length - 1} />}
                 </li>
               )
             })}
@@ -247,6 +243,30 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
       <ExportAllSheet open={exporting} onClose={() => setExporting(false)} />
     </>
   )
+}
+
+/**
+ * The line that runs once round a person just added, on the row's own border: the list's rounded
+ * corners where the row is first or last, square ones where it meets its neighbours.
+ */
+function RowTrace({ first, last }: { first: boolean; last: boolean }) {
+  const ref = useRef<SVGSVGElement>(null)
+  const [d, setD] = useState('')
+  useLayoutEffect(() => {
+    const svg = ref.current!
+    const row = svg.parentElement!
+    const size = new ResizeObserver(() => {
+      const { width: w, height: h } = svg.getBoundingClientRect()
+      const r = parseFloat(getComputedStyle(row.parentElement!).borderTopLeftRadius) - 0.5 // the middle of the 1px border
+      const top = first ? r : 0
+      const end = last ? r : 0
+      // starts a little in from the corner and ends 1px past the start, so no gap shows where they meet
+      setD(`M${r} 0H${w - top}a${top} ${top} 0 0 1 ${top} ${top}V${h - end}a${end} ${end} 0 0 1 ${-end} ${end}H${end}a${end} ${end} 0 0 1 ${-end} ${-end}V${top}a${top} ${top} 0 0 1 ${top} ${-top}H${r + 1}`)
+    })
+    size.observe(row)
+    return () => size.disconnect()
+  }, [first, last])
+  return <svg ref={ref} className="row-trace" aria-hidden="true"><path d={d} pathLength={100} /></svg>
 }
 
 /** What the paid check is about to do: settle a day, clear its mark, or settle a changed day at its new pay. */
