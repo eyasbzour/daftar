@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { translator } from './i18n'
+import { WIDGET_STATE_FILE } from './nativeFiles'
 import { isLive } from './pay'
 import type { State } from './types'
 
@@ -48,7 +49,7 @@ export async function syncWidget(state: State) {
   lastKey = key
   try {
     await Filesystem.writeFile({
-      path: 'widget-state.json',
+      path: WIDGET_STATE_FILE,
       data: JSON.stringify(snap),
       directory: Directory.Data,
       encoding: Encoding.UTF8,

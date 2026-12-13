@@ -38,7 +38,7 @@ class DaftarWidgetProvider : AppWidgetProvider() {
             var subMany = ""
             var subMore = ""
             try {
-                val file = File(context.filesDir, "widget-state.json")
+                val file = File(context.filesDir, CapWorkerLogic.FILE_WIDGET_STATE)
                 if (file.exists()) {
                     val snap = JSONObject(file.readText())
                     subNone = snap.optString("subNone", "")

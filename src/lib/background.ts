@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { NATIVE_STATE_FILE, PENDING_CLOSURES_FILE } from './nativeFiles'
 import { autoCloseEnd } from './pay'
 import { closeEntries, getState } from './store'
 import type { WidgetSubStrings } from './widget'
@@ -51,7 +52,7 @@ export async function syncBackground(state: State, remindTitle: string, sub: Wid
   if (key === lastKey) return
   lastKey = key
   try {
-    await Filesystem.writeFile({ path: 'native-state.json', data: JSON.stringify(snap), directory: Directory.Data, encoding: Encoding.UTF8 })
+    await Filesystem.writeFile({ path: NATIVE_STATE_FILE, data: JSON.stringify(snap), directory: Directory.Data, encoding: Encoding.UTF8 })
   } catch { /* the worker reads the previous snapshot; the next change rewrites it */ }
   try { await DaftarBackground.configure() }
   catch { /* no worker on this build: the on-open checks still apply */ }
@@ -66,7 +67,7 @@ export async function applyPendingClosures() {
   if (Capacitor.getPlatform() !== 'android') return
   let raw: string
   try {
-    raw = String(await Filesystem.readFile({ path: 'pending-closures.json', directory: Directory.Data, encoding: Encoding.UTF8 }))
+    raw = String(await Filesystem.readFile({ path: PENDING_CLOSURES_FILE, directory: Directory.Data, encoding: Encoding.UTF8 }))
   } catch { return }
   try {
     const parsed = JSON.parse(raw) as { closures?: { id: string; end: string }[] }
@@ -80,5 +81,5 @@ export async function applyPendingClosures() {
     })
     if (ends.length) closeEntries(ends)
   } catch { /* a damaged pending file is dropped below, like a spent one */ }
-  await Filesystem.deleteFile({ path: 'pending-closures.json', directory: Directory.Data }).catch(() => {})
+  await Filesystem.deleteFile({ path: PENDING_CLOSURES_FILE, directory: Directory.Data }).catch(() => {})
 }
