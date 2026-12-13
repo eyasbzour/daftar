@@ -11,7 +11,7 @@ import { Picker } from './pickers/Picker'
 import { Sheet } from './Sheet'
 import { Field, Segmented } from './ui'
 
-const STEPS = ['setup', 'add', 'clock', 'see'] as const
+const STEPS = ['setup', 'add', 'clock', 'see', 'calendar'] as const
 
 /** A loose pencil loop, a little over one turn, around a w × h box with `pad` to spare. */
 function loop(w: number, h: number, pad: number) {
@@ -67,8 +67,10 @@ export function GuideNote({ tab, person, go }: { tab: string; person: boolean; g
     ? go ? t('guide.addTab', { tab: t(go) }) : tab === 'employees' && people.length ? t('guide.addMore') : t('guide.addFirst')
     : step === 'clock'
       ? go ? t('guide.clockTab') : t('guide.clock', { name })
+      : step === 'calendar' ? t(go ? 'guide.calendarTab' : 'guide.calendar')
+      : step === 'days' ? t('guide.days')
       : person ? t('guide.person') : go ? t(running ? 'guide.seeRunning' : 'guide.seeTab') : t('guide.see', { name })
-  const i = STEPS.indexOf(step)
+  const i = STEPS.indexOf(step === 'days' ? 'calendar' : step)
   return (
     <aside className="guide">
       <p key={text} className="guide-text" role="status">{text}</p>
@@ -76,10 +78,10 @@ export function GuideNote({ tab, person, go }: { tab: string; person: boolean; g
         <span className="guide-count num" aria-label={t('guide.step', { i: i + 1, n: STEPS.length })}>
           {STEPS.map((s, n) => <i key={s} className={n < i ? 'is-past' : n === i ? 'is-now' : undefined} />)}
         </span>
-        {!person && <button className="btn btn-ghost btn-small" onClick={() => setGuide('done')}>{t('guide.skip')}</button>}
+        {step !== 'days' && <button className="btn btn-ghost btn-small" onClick={() => setGuide('done')}>{t('guide.skip')}</button>}
         {/* with nobody to show, the next step has nothing to point at */}
-        {employees.length > 0 && step !== 'see' && <button className="btn btn-secondary btn-small" onClick={() => setGuide(STEPS[i + 1])}>{t('common.next')}</button>}
-        {person && step === 'see' && <button className="btn btn-primary btn-small" onClick={() => setGuide('done')}>{t('common.done')}</button>}
+        {employees.length > 0 && (step === 'add' || step === 'clock' || (step === 'see' && person)) && <button className="btn btn-secondary btn-small" onClick={() => setGuide(STEPS[i + 1])}>{t('common.next')}</button>}
+        {step === 'days' && <button className="btn btn-primary btn-small" onClick={() => setGuide('done')}>{t('common.done')}</button>}
       </div>
     </aside>
   )

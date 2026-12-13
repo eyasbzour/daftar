@@ -3,10 +3,11 @@ import { getState, openEntry, useStore } from './store'
 import type { Employee, Entry } from './types'
 
 /**
- * The first-run guide: set the pay, add someone, clock them in, see the pay add up. It points at
+ * The first-run guide: set the pay, add someone, clock them in, see the pay add up, and where the
+ * calendar adds a forgotten shift ('days' is its last word, once a day was opened). It points at
  * the app's own buttons and moves on as they are used (components/Guide.tsx). Settings replays it.
  */
-export type GuideStep = 'setup' | 'add' | 'clock' | 'see' | 'done'
+export type GuideStep = 'setup' | 'add' | 'clock' | 'see' | 'calendar' | 'days' | 'done'
 
 /** Device-local, like the dismissed update: it must not travel in backups. */
 const GUIDE_KEY = 'daftar.guide'

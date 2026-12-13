@@ -19,7 +19,7 @@ const defaults: State = {
     lang: navigator.language.startsWith('ar') ? 'ar' : 'en',
     theme: 'system',
     weekStart: 0,
-    dayStart: '08:00',
+    dayStart: '',
     lateGrace: 5,
     clock: 12,
     empSort: 'name',

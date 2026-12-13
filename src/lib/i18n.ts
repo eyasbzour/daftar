@@ -21,6 +21,9 @@ const en = {
   'guide.seeTab': 'Open Employees below to see hours and pay.',
   'guide.see': 'Tap {name} to see their hours and pay.',
   'guide.person': 'Hours and pay add up here. Tick a day once you have paid for it.',
+  'guide.calendarTab': 'Open Calendar below to see every day at once.',
+  'guide.calendar': 'Each day shows the hours worked. Tap today to see who was in.',
+  'guide.days': 'Forgot to clock someone in? Tap that day and add the shift.',
   'guide.again': 'Show me around',
 
   'news.title': "What's new",
@@ -389,6 +392,9 @@ const ar: Record<Key, string> = {
   'guide.seeTab': 'افتح الموظفون في الأسفل لترى الساعات والأجر.',
   'guide.see': 'اضغط {name} لعرض الساعات والأجر.',
   'guide.person': 'هنا تُحسب الساعات والأجر. ضع علامة على اليوم بعد دفعه.',
+  'guide.calendarTab': 'افتح التقويم في الأسفل لترى كل الأيام معًا.',
+  'guide.calendar': 'يعرض كل يوم ساعات العمل فيه. اضغط على تاريخ اليوم لترى من عمل.',
+  'guide.days': 'نسيت تسجيل دخول أحد؟ اضغط على ذلك اليوم وأضف الدوام.',
   'guide.again': 'جولة في التطبيق',
 
   'news.title': 'ما الجديد',

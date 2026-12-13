@@ -60,9 +60,9 @@ export default function App() {
   const [opening, setOpening] = useState(firstOpen)
   const opened = useCallback(() => setOpening(false), [])
   const guide = useGuide()
-  const guiding = guide === 'add' || guide === 'clock' || guide === 'see'
+  const guiding = guide !== 'setup' && guide !== 'done'
   // the tab the guide's step happens on, when it isn't this one. Adding works on Today only while it is empty.
-  const step = guide === 'see' || (guide === 'add' && employees.length > 0) ? 'employees' : 'today'
+  const step = guide === 'days' ? tab : guide === 'calendar' ? 'calendar' : guide === 'see' || (guide === 'add' && employees.length > 0) ? 'employees' : 'today'
   const elsewhere = guiding && tab !== step && !(guide === 'add' && tab === 'employees') ? step : null
 
   useEffect(() => {
