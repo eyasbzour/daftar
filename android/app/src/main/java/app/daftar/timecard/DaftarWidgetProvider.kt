@@ -13,8 +13,9 @@ import java.io.File
 
 /**
  * Home-screen widget: who is on the clock, from the snapshot the app leaves in its own
- * files (widget-state.json, written by lib/widget.ts on every clock change). The widget
- * cannot read the notebook itself; tapping it opens the app, where clocking happens.
+ * files (widget-state.json, written by the app in lib/widget.ts on clock changes and by
+ * the background worker (CapWorker) on its checks). The widget cannot read the notebook
+ * itself; tapping it opens the app, where clocking happens.
  */
 class DaftarWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {

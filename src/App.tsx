@@ -68,14 +68,12 @@ export default function App() {
   // shifts that ran past the auto-close cap close at the cap when the app opens or returns;
   // the same moments keep an automatic backup on the phone when the last one is a day old
   useEffect(() => {
-    void applyPendingClosures().then(() => applyAutoClockOut(getState().settings.autoOutHrs))
-    void maybeAutoBackup(getState(), APP_VERSION)
+    void applyPendingClosures().then(() => { applyAutoClockOut(getState().settings.autoOutHrs); void maybeAutoBackup(getState(), APP_VERSION) })
   }, [])
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const sub = CapApp.addListener('resume', () => {
-      void applyPendingClosures().then(() => applyAutoClockOut(getState().settings.autoOutHrs))
-      void maybeAutoBackup(getState(), APP_VERSION)
+      void applyPendingClosures().then(() => { applyAutoClockOut(getState().settings.autoOutHrs); void maybeAutoBackup(getState(), APP_VERSION) })
     })
     return () => void sub.then((s) => s.remove())
   }, [])
