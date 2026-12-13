@@ -8,6 +8,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
+    // not a first start, so the opening doesn't cover the app (opening.spec.ts clears this)
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4173', localStorage: [{ name: 'daftar.opened', value: '1' }] }] },
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {

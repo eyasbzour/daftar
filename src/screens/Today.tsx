@@ -9,6 +9,7 @@ import { type Employee, type Entry } from '../lib/types'
 import { showToast } from '../components/toast'
 import { Empty, SearchField } from '../components/ui'
 import { useBack, useNow } from '../components/hooks'
+import { Wordmark } from '../components/Wordmark'
 import { EmployeeForm } from './Employees'
 
 /** Above this many people Today gets a search box. */
@@ -146,7 +147,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
           <h1>{t('nav.today')}</h1>
           <p className="muted">{longDate}{onShiftCount > 0 && <> · <span className="live">{t('today.onShift', { n: onShiftCount })}</span></>}</p>
         </div>
-        <span className="wordmark" role="img" aria-label={t('app.name')} />
+        <Wordmark />
       </header>
 
       {defaultRate(settings) === 0 && everyone.some((e) => ownRate(e, settings) == null) && (

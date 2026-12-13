@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
@@ -12,6 +12,7 @@ import { UpdateAction, updateError, updateHint } from './components/UpdateAction
 import { showToast, ToastHost } from './components/toast'
 import { APP_VERSION, checkForUpdate, checkIfStale, dismissUpdate, isDismissed, useUpdate } from './lib/update'
 import { maybeAutoBackup } from './lib/autobackup'
+import { firstOpen, Opening } from './components/Wordmark'
 import { Today } from './screens/Today'
 import { Calendar } from './screens/Calendar'
 import { Employees } from './screens/Employees'
@@ -52,6 +53,8 @@ export default function App() {
   const { t } = useFmt()
   const [tab, setTab] = useState<Tab>('today')
   const [empId, setEmpId] = useState<string | null>(null)
+  const [opening, setOpening] = useState(firstOpen)
+  const opened = useCallback(() => setOpening(false), [])
 
   useEffect(() => {
     const html = document.documentElement
@@ -126,6 +129,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {opening && <Opening onDone={opened} />}
     </div>
   )
 }

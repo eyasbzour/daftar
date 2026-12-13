@@ -4,6 +4,7 @@ import { type Entry, type Lang, type Settings } from './types'
 
 const en = {
   'app.name': 'Daftar',
+  'opening.skip': 'Skip the opening',
   'nav.today': 'Today',
   'nav.calendar': 'Calendar',
   'nav.employees': 'Employees',
@@ -334,6 +335,7 @@ export type Key = keyof typeof en
 
 const ar: Record<Key, string> = {
   'app.name': 'دفتر',
+  'opening.skip': 'تخطي المقدمة',
   'nav.today': 'اليوم',
   'nav.calendar': 'التقويم',
   'nav.employees': 'الموظفون',
