@@ -86,7 +86,7 @@ export default function App() {
   // and the home-screen widget's picture of who is on the clock
   useEffect(() => {
     void syncWidget(getState())
-  }, [entries, employees])
+  }, [entries, employees, settings.lang])
 
   return (
     <div className="app">

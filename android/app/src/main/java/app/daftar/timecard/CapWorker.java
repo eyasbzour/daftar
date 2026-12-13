@@ -81,6 +81,9 @@ public class CapWorker extends Worker {
         double capHrs = snap.optDouble("autoOutHrs", 0);
         String remindAt = snap.optString("remindAt", "");
         String remindTitle = snap.optString("remindTitle", "");
+        String widgetNone = snap.optString("subNone", "");
+        String widgetMany = snap.optString("subMany", "");
+        String widgetMore = snap.optString("subMore", "");
         JSONArray entries = snap.optJSONArray("entries");
         if (entries == null) return;
 
@@ -126,7 +129,12 @@ public class CapWorker extends Worker {
             writeText(new File(context.getFilesDir(), "pending-closures.json"), pending.toString());
         }
 
-        JSONObject widget = new JSONObject().put("updatedAt", Instant.now().toString());
+        JSONObject widget = new JSONObject()
+            .put("updatedAt", Instant.now().toString())
+            // Patterns ({n} unsubstituted); written even when empty, the provider falls back to English.
+            .put("subNone", widgetNone)
+            .put("subMany", widgetMany)
+            .put("subMore", widgetMore);
         JSONArray onClock = new JSONArray();
         for (int i = 0; i < openNames.size(); i++) {
             onClock.put(new JSONObject().put("name", openNames.get(i)).put("since", openSince.get(i)));

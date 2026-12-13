@@ -198,6 +198,9 @@ const en = {
   'set.remindAtHint': 'Names everyone still on the clock then.',
   'set.remindAtOff': 'Optional. Set a time to be reminded who is still on the clock then.',
   'remind.title': 'Still on the clock',
+  'widget.none': 'No one on the clock',
+  'widget.many': '{n} on the clock',
+  'widget.more': '+{n} more',
   'set.app': 'App',
   'set.lang': 'Language',
   'set.theme': 'Theme',
@@ -522,6 +525,9 @@ const ar: Record<Key, string> = {
   'set.remindAtHint': 'يذكر بأسماء كل من ما زال على العمل في ذلك الوقت.',
   'set.remindAtOff': 'اختياري. حدّد وقتًا ليتم تذكيرك بمن ما زال على العمل.',
   'remind.title': 'ما زالوا على العمل',
+  'widget.none': 'لا أحد في العمل',
+  'widget.many': '{n} في العمل',
+  'widget.more': '+{n} إضافي',
   'set.app': 'التطبيق',
   'set.lang': 'اللغة',
   'set.theme': 'المظهر',
@@ -653,7 +659,8 @@ const dicts: Record<Lang, Record<Key, string>> = { en, ar }
 export type T = (key: Key, vars?: Record<string, string | number>) => string
 
 export const translator = (lang: Lang): T => (key, vars) =>
-  dicts[lang][key].replace(/\{(\w+)\}/g, (_, v) => String(vars?.[v] ?? ''))
+  // A missing var keeps its {placeholder}: widget patterns travel unsubstituted and the provider fills {n}.
+  dicts[lang][key].replace(/\{(\w+)\}/g, (_, v) => String(vars?.[v] ?? `{${v}}`))
 
 export const CURRENCIES = ['ILS', 'JOD', 'USD', 'EUR', 'SAR', 'AED', 'EGP', 'GBP']
 
