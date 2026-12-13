@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { backupJson } from '../../src/lib/backup.ts'
+import { employee, makeState } from '../helpers/state.ts'
 
 // a first start, with the opening already seen
 test.use({ storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4173', localStorage: [{ name: 'daftar.opened', value: '1' }] }] } })
@@ -30,6 +32,17 @@ test('the guide goes from the pay settings to a first person, their shift and th
   await page.reload()
   await expect(page.getByRole('button', { name: 'Clock out' })).toBeVisible()
   await expect(note).toHaveCount(0)
+})
+
+test('someone moving from another phone restores a backup instead, and the guide is over', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Moving from another phone?' }).click()
+  const backup = backupJson(makeState({ settings: { rate: 42 }, employees: [employee({ id: 'e1', name: 'Huda' })] }), '1.1.22')
+  await page.locator('input[type="file"]').setInputFiles({ name: 'daftar.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await page.getByRole('button', { name: 'Restore backup' }).click() // an empty phone has nothing to merge, so it isn't asked
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await expect(page.getByText('Huda')).toBeVisible()
+  await expect(page.getByRole('complementary')).toHaveCount(0)
 })
 
 test('the guide can be skipped, and Settings plays it again', async ({ page }) => {

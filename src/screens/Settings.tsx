@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { CaretRightIcon, DownloadSimpleIcon } from '@phosphor-icons/react'
 import { Capacitor } from '@capacitor/core'
 import { CURRENCIES, useFmt } from '../lib/i18n'
-import { addHours, isoDate, nowHM } from '../lib/dates'
+import { addHours, isoDate } from '../lib/dates'
 import { getState, parseNum, saveSettings, useStore } from '../lib/store'
 import { type Lang, type PayBy, type Theme } from '../lib/types'
 import { Field, Segmented } from '../components/ui'
 import { UpdateAction, updateError, updateHint } from '../components/UpdateAction'
 import { Picker } from '../components/pickers/Picker'
 import { TimeField } from '../components/pickers/TimeField'
-import { backupJson, backupName, readBackup } from '../lib/backup'
-import { listAutoBackups, readAutoBackup, type AutoBackup } from '../lib/autobackup'
-import { RestoreSheet, type Backup } from './Restore'
+import { backupJson, backupName } from '../lib/backup'
+import { backupTime, RestoreSheet, useAutoBackups } from './Restore'
 import { WhatsNew } from '../components/WhatsNew'
 import { setGuide } from '../lib/guide'
 import { newsSince } from '../lib/news'
@@ -236,19 +235,15 @@ export function Settings() {
 
 /**
  * Backup and restore: the whole notebook to one file and back. All data lives on the phone, so
- * this is how it is kept safe or moved between phones. Restoring merges or replaces (Restore.tsx).
+ * this is how it is kept safe or moved between phones. Saving is the everyday one and gets the
+ * button; restoring is rare and can replace everything, so it is one line that opens Restore.tsx.
  */
 function BackupSection() {
   const f = useFmt()
   const { t } = f
-  const picker = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
-  // the backup waiting for a yes, kept apart from whether the sheet is open so its text stays put
-  const [pending, setPending] = useState<Backup | null>(null)
-  const [asking, setAsking] = useState(false)
-  const [autos, setAutos] = useState<AutoBackup[]>([])
-
-  useEffect(() => { void listAutoBackups().then(setAutos) }, [])
+  const [restoring, setRestoring] = useState(false)
+  const [newest] = useAutoBackups()
 
   const save = async () => {
     setError('')
@@ -260,58 +255,22 @@ function BackupSection() {
     }
   }
 
-  const restoreAuto = async (name: string) => {
-    setError('')
-    try {
-      const read = await readAutoBackup(name)
-      if (!read.ok) return setError(t(`data.${read.error}`))
-      setPending(read)
-      setAsking(true)
-    } catch { setError(t('data.readFailed')) }
-  }
-
-  const chosen = async (file: File | undefined) => {
-    setError('')
-    if (!file) return
-    let text: string
-    try { text = await file.text() } catch { return setError(t('data.readFailed')) }
-    const read = readBackup(text)
-    if (!read.ok) return setError(t(`data.${read.error}`))
-    setPending(read)
-    setAsking(true)
-  }
-
   return (
     <section className="group">
       <h2 className="group-title">{t('data.title')}</h2>
       <p className="field-hint">{t('data.hint')}</p>
-      <div className="backup-actions">
-        <button className="btn btn-secondary" onClick={() => void save()}>
-          <DownloadSimpleIcon size={18} aria-hidden />{t('data.save')}
-        </button>
-        <button className="btn btn-secondary" onClick={() => picker.current?.click()}>
-          <UploadSimpleIcon size={18} aria-hidden />{t('data.restore')}
-        </button>
-      </div>
-      {/* no accept filter: Android file pickers often report .json as a generic file and grey it out */}
-      <input
-        ref={picker} type="file" hidden
-        onChange={(e) => { void chosen(e.target.files?.[0]); e.target.value = '' }}
-      />
+      <button className="btn btn-primary" onClick={() => void save()}>
+        <DownloadSimpleIcon size={18} aria-hidden />{t('data.save')}
+      </button>
       {error && <span className="field-error" role="alert">{error}</span>}
-      {autos.length > 0 && (
-        <>
-          <p className="field-label" style={{ marginTop: 18 }}>{t('data.autoTitle')}</p>
-          <p className="field-hint">{t('data.autoHint')}</p>
-          {autos.map((a) => (
-            <div className="version-row" key={a.name}>
-              <span className="field-hint">{f.date(isoDate(new Date(a.at)))} · {f.time(nowHM(new Date(a.at)))}</span>
-              <button type="button" className="btn btn-secondary btn-small" onClick={() => void restoreAuto(a.name)}>{t('data.restore')}</button>
-            </div>
-          ))}
-        </>
-      )}
-      <RestoreSheet backup={pending} open={asking} onClose={() => setAsking(false)} />
+      <button className="link-row" onClick={() => setRestoring(true)}>
+        <span>
+          <span className="field-label">{t('data.restore')}</span>
+          <span className="field-hint">{newest ? t('data.fromAuto', { at: backupTime(f, newest) }) : t('data.fromFile')}</span>
+        </span>
+        <CaretRightIcon size={18} className="flip" aria-hidden />
+      </button>
+      <RestoreSheet open={restoring} onClose={() => setRestoring(false)} />
     </section>
   )
 }

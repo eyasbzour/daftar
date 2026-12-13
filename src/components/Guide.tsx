@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { CaretRightIcon } from '@phosphor-icons/react'
 import { CURRENCIES, useFmt, type Key } from '../lib/i18n'
 import { guidePerson, setGuide, useGuide } from '../lib/guide'
 import { sortByName } from '../lib/names'
 import { openEntry, saveSettings, useStore } from '../lib/store'
 import type { Lang, PayBy } from '../lib/types'
+import { RestoreSheet } from '../screens/Restore'
 import { NumberInput } from '../screens/Settings'
 import { Picker } from './pickers/Picker'
 import { Sheet } from './Sheet'
@@ -85,11 +87,19 @@ export function GuideNote({ tab, person, go }: { tab: string; person: boolean; g
 
 /** The guide's first step: the few settings that everything else is worked out from. */
 export function GuideSetup({ open }: { open: boolean }) {
-  const { settings } = useStore()
+  const { settings, employees } = useStore()
   const { t } = useFmt()
   const byDay = settings.payBy === 'day'
   const next = () => setGuide('add')
+  const [restoring, setRestoring] = useState(false)
+  // someone moving from another phone: once their people are here, there is nothing left to set up
+  const was = useRef(employees.length)
+  useEffect(() => {
+    if (open && employees.length > was.current) setGuide('done')
+    was.current = employees.length
+  }, [open, employees.length])
   return (
+    <>
     <Sheet open={open} onClose={next} title={t('guide.setup')}>
       <div className="stack">
         <Field label={t('set.lang')}>
@@ -109,6 +119,15 @@ export function GuideSetup({ open }: { open: boolean }) {
           </Field>
         </div>
         <p className="field-hint">{t('guide.setupHint')}</p>
+        {!employees.length && (
+          <button type="button" className="link-row" onClick={() => setRestoring(true)}>
+            <span>
+              <span className="field-label">{t('guide.moving')}</span>
+              <span className="field-hint">{t('guide.movingHint')}</span>
+            </span>
+            <CaretRightIcon size={18} className="flip" aria-hidden />
+          </button>
+        )}
         <div className="actions">
           <button type="button" className="btn btn-ghost" onClick={() => setGuide('done')}>{t('guide.skip')}</button>
           <span className="spacer" />
@@ -116,5 +135,7 @@ export function GuideSetup({ open }: { open: boolean }) {
         </div>
       </div>
     </Sheet>
+    <RestoreSheet open={restoring} onClose={() => setRestoring(false)} />
+    </>
   )
 }

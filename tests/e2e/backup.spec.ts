@@ -45,6 +45,7 @@ test('save, mutate, restore: merge counts show, Replace replaces, Undo brings th
   await page.reload()
   await gotoTab(page, 'Settings')
 
+  await page.getByRole('button', { name: 'Restore backup' }).click()
   await page.locator('input[type="file"]').setInputFiles(backupPath)
 
   // The merge sheet appears with the counts of what the backup would add back.

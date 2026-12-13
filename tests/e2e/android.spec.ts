@@ -14,8 +14,9 @@ test('an automatic backup is saved on opening, and one can be restored from Sett
   await expect.poll(async () => backups(await privateFiles(page)).length).toBe(2)
 
   await gotoTab(page, 'Settings')
-  await page.locator('.version-row').filter({ hasText: '1 Dec 2026' }).getByRole('button', { name: 'Restore backup' }).click()
+  await page.getByRole('button', { name: 'Restore backup' }).click()
   const sheet = openDialog(page)
+  await sheet.getByRole('button', { name: /^1 Dec 2026/ }).click()
   await expect(sheet).toContainText('Employees: 1 · Entries: 1')
   await sheet.getByRole('button', { name: /Replace everything/ }).click()
   await sheet.getByRole('button', { name: 'Replace everything' }).click()
