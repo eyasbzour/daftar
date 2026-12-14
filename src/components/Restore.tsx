@@ -8,9 +8,9 @@ import { entryMinutes, ownRate, perKey } from '../lib/pay'
 import { getState, replaceState, useStore } from '../lib/store'
 import { isoDate, nowHM } from '../lib/dates'
 import { type Employee, type Entry, type Payment, type State } from '../lib/types'
-import { showToast } from '../components/toast'
-import { Segmented } from '../components/ui'
-import { Sheet } from '../components/Sheet'
+import { showToast } from './toast'
+import { Segmented } from './ui'
+import { Sheet } from './Sheet'
 
 type Backup = Extract<ReadBackup, { ok: true }>
 type Step = 'choose' | 'merge' | 'replace'
@@ -32,17 +32,18 @@ export const backupTime = (f: Fmt, a: AutoBackup) => `${f.date(isoDate(new Date(
  */
 export function RestoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useFmt()
+  const here = useStore() // as it is now: a clock-out from the widget can arrive while this is open
   return (
     <Sheet open={open} onClose={onClose} title={t('data.restore')}>
-      <RestoreSteps onClose={onClose} />
+      <RestoreSteps here={here} onClose={onClose} />
     </Sheet>
   )
 }
 
 /** Its own component so that every opening starts from the pick: a closed sheet drops its content. */
-function RestoreSteps({ onClose }: { onClose: () => void }) {
+function RestoreSteps({ here, onClose }: { here: State; onClose: () => void }) {
   const [backup, setBackup] = useState<Backup | null>(null)
-  return backup ? <RestoreBody backup={backup} onBack={() => setBackup(null)} onClose={onClose} /> : <RestorePick onPick={setBackup} />
+  return backup ? <RestoreBody here={here} backup={backup} onBack={() => setBackup(null)} onClose={onClose} /> : <RestorePick onPick={setBackup} />
 }
 
 function RestorePick({ onPick }: { onPick: (b: Backup) => void }) {
@@ -97,12 +98,11 @@ function RestorePick({ onPick }: { onPick: (b: Backup) => void }) {
   )
 }
 
-function RestoreBody({ backup, onBack, onClose }: { backup: Backup; onBack: () => void; onClose: () => void }) {
+function RestoreBody({ here, backup, onBack, onClose }: { here: State; backup: Backup; onBack: () => void; onClose: () => void }) {
   const f = useFmt()
   const { t } = f
   const [step, setStep] = useState<Step>('choose')
   const [choices, setChoices] = useState<Choices>({})
-  const here = useStore() // as it is now: a clock-out from the widget can arrive while this is open
   const result = mergeStates(here, backup.data, choices)
   const date = backup.savedAt ? f.date(isoDate(new Date(backup.savedAt))) : '?'
 

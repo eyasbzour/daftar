@@ -131,7 +131,7 @@ const en = {
   'emp.ownRate': 'own rate',
   'emp.rateInvalid': 'Enter a number, or leave it empty.',
   'emp.delete': 'Delete employee',
-  'emp.deleteConfirm': 'Delete {name} and all of their logged time? This cannot be undone.',
+  'emp.deleteConfirm': 'Delete {name} and all of their logged time? You can undo this right after.',
   'emp.none': 'No employees yet',
   'emp.noneHint': 'Add the people you pay.',
   'emp.noMatch': 'No one matches "{q}".',
@@ -521,7 +521,7 @@ const ar: Record<Key, string> = {
   'emp.ownRate': 'أجر خاص',
   'emp.rateInvalid': 'أدخل رقمًا، أو اتركه فارغًا.',
   'emp.delete': 'حذف الموظف',
-  'emp.deleteConfirm': 'حذف {name} وكل الوقت المسجّل له؟ لا يمكن التراجع.',
+  'emp.deleteConfirm': 'حذف {name} وكل الوقت المسجّل له؟ يمكنك التراجع مباشرة بعد ذلك.',
   'emp.none': 'لا يوجد موظفون بعد',
   'emp.noneHint': 'أضف الأشخاص الذين تدفع لهم.',
   'emp.noMatch': 'لا أحد يطابق "{q}".',
@@ -851,6 +851,9 @@ export function formatters(s: Settings) {
     decimalHours: (mins: number) => Math.round((mins / 60) * 100) / 100,
     day: (iso: string) => dateFmt.format(parseDate(iso)),
     date: (iso: string) => longDate.format(parseDate(iso)),
+    /** "3 days" and "3 people" inside a sentence: Arabic words one, two, 3 to 10 and 11 up differently */
+    days: (n: number) => t(n === 1 ? 'n.day1' : n === 2 ? 'n.day2' : n <= 10 ? 'n.daysFew' : 'n.daysMany', { n }),
+    people: (n: number) => t(n === 1 ? 'n.who1' : n === 2 ? 'n.who2' : n <= 10 ? 'n.whoFew' : 'n.whoMany', { n }),
     /** two dates as one span, "8–14 Dec", or one date when they are the same day */
     span: (from: string, to: string) => shortDate.formatRange(parseDate(from), parseDate(to)),
   }

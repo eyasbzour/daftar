@@ -1,9 +1,9 @@
 import * as XLSX from 'xlsx'
 import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
-import { shareFile } from './files'
+import { shareFile, textToBase64 } from './files'
 import { formatters, type Fmt } from './i18n'
-import { summarize, type DayRow, type PayBasis } from './pay'
+import { summarize, teamTotal, type DayRow, type PayBasis } from './pay'
 import { drawPages, pagesToPdf, type Section } from './pdf'
 import type { Employee, State } from './types'
 
@@ -52,10 +52,7 @@ export async function exportCsv(emps: Employee[], state: State, p: Period) {
     for (const d of r.days) rows.push([e.name, d.date, timesOf(d, f), h(d.minutes), h(d.regular), h(d.overtime), rateCell([d.by], s, f), d.pay, paidLabel(d, f)])
   }
   const csv = '\uFEFF' + rows.map((r) => r.map(quote).join(',')).join('\r\n') + '\r\n'
-  const bytes = new TextEncoder().encode(csv)
-  let bin = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  await shareFile(fileName(emps, p, 'csv'), btoa(bin), 'text/csv')
+  await shareFile(fileName(emps, p, 'csv'), textToBase64(csv), 'text/csv')
 }
 
 /** Printable report: a summary table, then each employee's days. */
@@ -64,6 +61,7 @@ export async function exportPdf(emps: Employee[], state: State, p: Period) {
   const { t } = f
   const s = state.settings
   const sums = emps.map((e) => ({ e, r: summarize(e, state.entries, s, p.from, p.to, state.paid) }))
+  const all = teamTotal(sums.map((x) => x.r))
   const sections: Section[] = []
   if (emps.length > 1) {
     sections.push({
@@ -79,14 +77,7 @@ export async function exportPdf(emps: Employee[], state: State, p: Period) {
           { label: t('sum.remaining'), width: 0.14, align: 'end' },
         ],
         rows: sums.map(({ e, r }) => [e.name, String(r.days.length), f.hm(r.minutes), f.hm(r.overtime), f.money(r.pay), f.money(r.paid), f.money(r.remaining)]),
-        totals: [[
-          t('sum.total'), '',
-          f.hm(sums.reduce((n, x) => n + x.r.minutes, 0)),
-          f.hm(sums.reduce((n, x) => n + x.r.overtime, 0)),
-          f.money(sums.reduce((n, x) => n + x.r.pay, 0)),
-          f.money(sums.reduce((n, x) => n + x.r.paid, 0)),
-          f.money(sums.reduce((n, x) => n + x.r.remaining, 0)),
-        ]],
+        totals: [[t('sum.total'), '', f.hm(all.minutes), f.hm(all.overtime), f.money(all.pay), f.money(all.paid), f.money(all.remaining)]],
       },
     })
   }
@@ -131,6 +122,7 @@ export async function exportExcel(emps: Employee[], state: State, p: Period) {
   if (bizHead.length) bizHead.push([])
 
   const sums = emps.map((e) => ({ e, r: summarize(e, state.entries, s, p.from, p.to, state.paid) }))
+  const all = teamTotal(sums.map((x) => x.r))
 
   const summary = [
     ...bizHead,
@@ -138,7 +130,7 @@ export async function exportExcel(emps: Employee[], state: State, p: Period) {
     [],
     [t('x.employee'), t('sum.days'), t('sum.hours'), t('sum.regular'), t('sum.overtime'), ...(s.payBy === 'day' ? [t('sum.dayRate'), t('sum.extraRate')] : [t('sum.rate'), t('sum.otRate')]), `${t('sum.pay')} (${s.currency})`, `${t('sum.paid')} (${s.currency})`, `${t('sum.remaining')} (${s.currency})`],
     ...sums.map(({ e, r }) => [e.name, r.days.length, h(r.minutes), h(r.regular), h(r.overtime), rateCell(r.by, s, f), r.by.length === 1 ? r.by[0].extra : r.by.map((b) => f.money(b.extra)).join(f.listSep), r.pay, r.paid, r.remaining]),
-    [t('sum.total'), '', h(sums.reduce((n, x) => n + x.r.minutes, 0)), h(sums.reduce((n, x) => n + x.r.regular, 0)), h(sums.reduce((n, x) => n + x.r.overtime, 0)), '', '', Math.round(sums.reduce((n, x) => n + x.r.pay, 0) * 100) / 100, Math.round(sums.reduce((n, x) => n + x.r.paid, 0) * 100) / 100, Math.round(sums.reduce((n, x) => n + x.r.remaining, 0) * 100) / 100],
+    [t('sum.total'), '', h(all.minutes), h(all.regular), h(all.overtime), '', '', all.pay, all.paid, all.remaining],
   ]
   const ws = XLSX.utils.aoa_to_sheet(summary)
   ws['!cols'] = [{ wch: 24 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 16 }]
@@ -174,12 +166,8 @@ export async function shareText(emps: Employee[], state: State, p: Period) {
   const { t } = f
   const head = [state.settings.bizName, state.settings.bizPhone].filter(Boolean).join(' · ') || t('app.name')
   const lines = [`${head}: ${f.date(p.from)} - ${f.date(p.to)}`, '']
-  let total = 0, paid = 0, remaining = 0
-  for (const e of emps) {
-    const r = summarize(e, state.entries, state.settings, p.from, p.to, state.paid)
-    total += r.pay
-    paid += r.paid
-    remaining += r.remaining
+  const sums = emps.map((e) => ({ e, r: summarize(e, state.entries, state.settings, p.from, p.to, state.paid) }))
+  for (const { e, r } of sums) {
     lines.push(`${e.name}`)
     lines.push(`  ${t('sum.hours')}: ${f.hm(r.minutes)}  ${t('sum.overtime')}: ${f.hm(r.overtime)}`)
     if (emps.length === 1) {
@@ -192,8 +180,9 @@ export async function shareText(emps: Employee[], state: State, p: Period) {
     lines.push(`  ${t('sum.paid')}: ${f.money(r.paid)}  ${t('sum.remaining')}: ${f.money(r.remaining)}`, '')
   }
   if (emps.length > 1) {
-    lines.push(`${t('sum.total')}: ${f.money(total)}`)
-    lines.push(`${t('sum.paid')}: ${f.money(paid)}  ${t('sum.remaining')}: ${f.money(remaining)}`)
+    const all = teamTotal(sums.map((x) => x.r))
+    lines.push(`${t('sum.total')}: ${f.money(all.pay)}`)
+    lines.push(`${t('sum.paid')}: ${f.money(all.paid)}  ${t('sum.remaining')}: ${f.money(all.remaining)}`)
   }
   const text = lines.join('\n').trim()
 

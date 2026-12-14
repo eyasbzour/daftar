@@ -160,6 +160,38 @@ test('Pay, Unpay and Delete work on everyone ticked, each with one Undo', async 
   expect([back.entries.length, back.paid.length, back.deleted.length]).toEqual([4, 1, 0])
 })
 
+for (const [button, answer] of [['Pay', 'Pay'], ['Pay', 'Cancel'], ['Delete', 'Delete']]) {
+  test(`${button}: the question stays as asked while its sheet slides away after ${answer}`, async ({ page }) => {
+    const ids = ['e1', 'e2']
+    await seedState(page, makeState({
+      settings: { rate: 20 },
+      employees: ids.map((id) => employee({ id, name: id })),
+      entries: ids.map((empId) => entry({ empId, date: daysAgoIso(1), hours: 5 })),
+    }))
+    await page.goto('/')
+    await gotoTab(page, 'Employees')
+    await page.getByRole('button', { name: 'Select' }).click()
+    await page.getByRole('checkbox', { name: 'All', exact: true }).check()
+    await page.locator('.pick-bar').getByRole('button', { name: button, exact: true }).click()
+    const text = openDialog(page).locator('.confirm-text')
+    const asked = await text.textContent()
+    // every wording the sheet shows from the tap until it is gone
+    const seen = text.evaluate((el) => new Promise<string[]>((done) => {
+      const all = new Set<string>()
+      const sheet = el.closest('dialog')!
+      const look = () => {
+        if (!sheet.open) return done([...all])
+        const now = sheet.querySelector('.confirm-text')?.textContent
+        if (now) all.add(now)
+        requestAnimationFrame(look)
+      }
+      look()
+    }))
+    await openDialog(page).getByRole('button', { name: answer, exact: true }).click()
+    expect(await seen).toEqual([asked])
+  })
+}
+
 test('a raise in Settings leaves the days before today at the pay they had', async ({ page }) => {
   const now = new Date()
   const before = isoOf(new Date(now.getFullYear(), now.getMonth() - 1, 15))

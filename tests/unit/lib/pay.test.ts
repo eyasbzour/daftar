@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarize, autoCloseEnd, daysToSettle, owedFor, openMinutes } from '../../../src/lib/pay.ts'
+import { summarize, autoCloseEnd, daySoFar, openMinutes, payPlan, teamDays } from '../../../src/lib/pay.ts'
 import { baseSettings } from '../../helpers/state.ts'
 
 test('splits each day into regular and overtime, honours own rate, overnight and open shifts', () => {
@@ -120,9 +120,20 @@ test('what can be settled: finished days unpaid or changed, and nobody is asked 
   const paid = [{ empId: 'a', date: '2026-12-01', at, amount: 100 }, { empId: 'a', date: '2026-12-03', at, amount: 50 }]
   const days = summarize({ id: 'a', name: 'Huda' }, entries, s, '2026-12-01', '2026-12-31', paid, now).days
   assert.deepEqual(days.map((d) => [d.owed, d.settle]), [[-20, 'ready'], [50, 'ready'], [0, null], [20, 'growing']])
-  assert.deepEqual(daysToSettle(days).map((d) => d.date), ['2026-12-01', '2026-12-02'])
-  assert.equal(owedFor(daysToSettle(days)), 30)
-  assert.deepEqual(daysToSettle(days.slice(0, 1)), [])
+  const huda = { id: 'a', name: 'Huda' }, sami = { id: 'b', name: 'Sami' }
+  const state = { settings: s, paid, entries: [...entries, { id: '5', empId: 'b', date: '2026-12-02', hours: 4 }] }
+  assert.deepEqual(payPlan('pay', [huda, sami], state), {
+    days: [{ empId: 'a', date: '2026-12-01', amount: 80 }, { empId: 'a', date: '2026-12-02', amount: 50 }, { empId: 'b', date: '2026-12-02', amount: 40 }],
+    people: 2, amount: 70, outside: null,
+  })
+  // one day only: someone paid too much for it has nothing to settle, and what it leaves out is said
+  const first = payPlan('pay', [huda, sami], state, { from: '2026-12-01', to: '2026-12-01' })
+  assert.deepEqual(first, { days: [], people: 0, amount: 0, outside: { days: 3, amount: 70 } })
+  const clear = payPlan('unpay', [huda, sami], state, { from: '2026-12-01', to: '2026-12-31' })
+  assert.deepEqual(clear.days, [{ empId: 'a', date: '2026-12-01', amount: null }, { empId: 'a', date: '2026-12-03', amount: null }])
+  // the team's day is paid once nobody is owed for it
+  const team = teamDays([huda, sami].map((e) => summarize(e, state.entries, s, '2026-12-01', '2026-12-09', paid, now)))
+  assert.deepEqual([...team].map(([date, d]) => [date, d.minutes, d.paid]), [['2026-12-01', 480, true], ['2026-12-02', 540, false], ['2026-12-03', 300, true]])
 })
 
 test('a running shift counts by the clock on the wall, also on the days the clocks change', () => {
@@ -137,4 +148,14 @@ test('a running shift counts by the clock on the wall, also on the days the cloc
     if (zone === undefined) delete process.env.TZ
     else process.env.TZ = zone
   }
+})
+
+test('a day so far: the running shift, the last one ended, and late past the grace period only', () => {
+  const s = baseSettings({ dayStart: '08:00', lateGrace: 5 }), now = new Date(2026, 11, 10, 12, 0), date = '2026-12-10'
+  const on = { id: '1', empId: 'a', date, start: '08:05' }, ended = { id: '2', empId: 'a', date, start: '06:00', end: '07:00' }
+  assert.deepEqual(daySoFar('a', [on], s, now), { open: on, last: undefined, minutes: 235, late: 0 })
+  assert.equal(daySoFar('a', [{ ...on, start: '08:06' }], s, now).late, 6)
+  // a second shift isn't a late start, and one from last night counts in full
+  assert.deepEqual(daySoFar('a', [{ ...on, start: '09:00' }, ended], s, now), { open: { ...on, start: '09:00' }, last: ended, minutes: 240, late: 0 })
+  assert.equal(daySoFar('a', [{ ...on, date: '2026-12-09', start: '22:00' }], s, now).minutes, 14 * 60)
 })

@@ -9,6 +9,15 @@ import type { Employee, Entry } from './types'
  */
 export type GuideStep = 'setup' | 'add' | 'clock' | 'see' | 'calendar' | 'days' | 'done'
 
+export type Tab = 'today' | 'calendar' | 'employees' | 'settings'
+
+/** The tab a step needs you to go to, or null when it can be done here. Adding works on Today only while it is empty. */
+export function guideTab(step: GuideStep, tab: Tab, people: number): Tab | null {
+  if (step === 'setup' || step === 'days' || step === 'done' || (step === 'add' && tab === 'employees')) return null
+  const at = step === 'calendar' ? 'calendar' : step === 'see' || (step === 'add' && people) ? 'employees' : 'today'
+  return at === tab ? null : at
+}
+
 const step = onDevice<GuideStep>('daftar.guide', (saved) => (saved as GuideStep | null) ?? (getState().employees.length ? 'done' : 'setup'))
 export const setGuide = step.set
 // someone who already keeps people here isn't new, also after deleting them all later

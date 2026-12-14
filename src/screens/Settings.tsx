@@ -3,49 +3,19 @@ import { CaretRightIcon, DownloadSimpleIcon } from '@phosphor-icons/react'
 import { Capacitor } from '@capacitor/core'
 import { CURRENCIES, useFmt } from '../lib/i18n'
 import { addHours, isoDate } from '../lib/dates'
-import { getState, numText, parseNum, saveSettings, useStore } from '../lib/store'
+import { getState, parseNum, saveSettings, useStore } from '../lib/store'
 import { type Lang, type PayBy, type Theme } from '../lib/types'
-import { Field, Segmented } from '../components/ui'
+import { Field, NumberInput, Segmented } from '../components/ui'
 import { UpdateAction, updateError, updateHint } from '../components/UpdateAction'
 import { Picker } from '../components/pickers/Picker'
 import { TimeField } from '../components/pickers/TimeField'
 import { backupJson, backupName } from '../lib/backup'
-import { backupTime, RestoreSheet, useAutoBackups } from './Restore'
+import { backupTime, RestoreSheet, useAutoBackups } from '../components/Restore'
 import { WhatsNew } from '../components/WhatsNew'
 import { setGuide } from '../lib/guide'
 import { newsSince } from '../lib/news'
 import { shareFile, textToBase64 } from '../lib/files'
 import { APP_VERSION, checkForUpdate, DEVELOPER_HANDLE, DEVELOPER_PHONE, DEVELOPER_URL, useUpdate } from '../lib/update'
-
-/**
- * Keeps the typed text locally and stores the number only once it parses. `off` is for a number
- * that 0 turns off: an empty field means 0 too, and shows this word.
- */
-export function NumberInput({ value, onCommit, min = 0, max = Infinity, suffix, off }: { value: number; onCommit: (n: number) => void; min?: number; max?: number; suffix?: string; off?: string }) {
-  const show = (v: number) => (off && !v ? '' : numText(v))
-  const read = (s: string) => (off && !s.trim() ? 0 : parseNum(s))
-  const [text, setText] = useState(show(value))
-  const n = read(text)
-  const valid = n >= min && n <= max
-  return (
-    <span className="input-suffix">
-      <input
-        type="text"
-        inputMode="decimal"
-        value={text}
-        placeholder={off}
-        aria-invalid={!valid}
-        onChange={(e) => {
-          setText(e.target.value)
-          const v = read(e.target.value)
-          if (v >= min && v <= max) onCommit(v)
-        }}
-        onBlur={() => setText(show(value))}
-      />
-      {suffix && !(off && !text) && <span className="suffix">{suffix}</span>}
-    </span>
-  )
-}
 
 /**
  * The grace period, typed in minutes or hours and stored as minutes. Switching the unit keeps the

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react'
 import { useFmt } from '../lib/i18n'
-import { summarize } from '../lib/pay'
+import { summarize, teamDays, teamTotal } from '../lib/pay'
 import { isoDate } from '../lib/dates'
 import { setGuide, useGuide } from '../lib/guide'
 import { useStore } from '../lib/store'
@@ -55,16 +55,11 @@ export function Calendar() {
   const today = isoDate(new Date())
 
   const scope = filter ? employees.filter((e) => e.id === filter) : employees
-  const totals = scope.map((e) => summarize(e, entries, settings, from, to, paid))
-  // a day counts as paid once nobody who worked it is owed anything for it
-  const byDay = new Map<string, { minutes: number; ot: boolean; paid: boolean }>()
-  for (const d of totals.flatMap((r) => r.days)) {
-    const cur = byDay.get(d.date) ?? { minutes: 0, ot: false, paid: true }
-    byDay.set(d.date, { minutes: cur.minutes + d.minutes, ot: cur.ot || d.overtime > 0, paid: cur.paid && d.paid && d.owed <= 0 })
-  }
+  const sums = scope.map((e) => summarize(e, entries, settings, from, to, paid))
+  const byDay = teamDays(sums)
   const shown = [...byDay.values()]
   // days already marked as paid come off what is still owed here too
-  const sum = (k: 'minutes' | 'overtime' | 'pay' | 'paid' | 'remaining') => totals.reduce((n, r) => n + r[k], 0)
+  const all = teamTotal(sums)
 
   const weekday = new Intl.DateTimeFormat(f.locale, { weekday: 'short' })
   const heads = Array.from({ length: 7 }, (_, i) => weekday.format(new Date(2026, 0, 4 + ((settings.weekStart + i) % 7)))) // 4 Jan 2026 is a Sunday
@@ -95,8 +90,8 @@ export function Calendar() {
         {Array.from({ length: daysInMonth }, (_, i) => {
           const iso = isoDate(new Date(y, m, i + 1))
           const info = byDay.get(iso)
-          const cls = ['cal-day', info && 'has-time', info?.ot && 'has-ot', iso === today && 'is-today', iso > today && 'is-future'].filter(Boolean).join(' ')
-          const label = [f.date(iso), info && f.hm(info.minutes), info?.ot && t('sum.overtime'), info?.paid && t('sum.paid')].filter(Boolean).join(', ')
+          const cls = ['cal-day', info && 'has-time', info?.overtime && 'has-ot', iso === today && 'is-today', iso > today && 'is-future'].filter(Boolean).join(' ')
+          const label = [f.date(iso), info && f.hm(info.minutes), info?.overtime && t('sum.overtime'), info?.paid && t('sum.paid')].filter(Boolean).join(', ')
           return (
             <button key={iso} className={cls} onClick={() => { setDay(iso); if (guide === 'calendar') setGuide('days') }} aria-label={label}>
               {info?.paid && <CheckIcon className="cal-paid" size={12} weight="bold" aria-hidden />}
@@ -109,9 +104,9 @@ export function Calendar() {
       </div>
 
       {/* what the marks mean, for the marks this month has */}
-      {shown.some((d) => d.ot || d.paid) && (
+      {shown.some((d) => d.overtime || d.paid) && (
         <div className="cal-legend">
-          {shown.some((d) => d.ot) && <span><i className="cal-legend-ot" aria-hidden />{t('sum.overtime')}</span>}
+          {shown.some((d) => d.overtime) && <span><i className="cal-legend-ot" aria-hidden />{t('sum.overtime')}</span>}
           {shown.some((d) => d.paid) && <span><CheckIcon size={12} weight="bold" className="cal-legend-paid" aria-hidden />{t(filter ? 'sum.paid' : 'cal.allPaid')}</span>}
         </div>
       )}
@@ -119,10 +114,10 @@ export function Calendar() {
       {/* nobody to count yet: a line on where to start beats a ledger of zeros */}
       {employees.length === 0 ? <p className="cal-empty">{t('cal.noPeople')}</p> : (
       <dl className="ledger ledger-4">
-        <div><dt>{t('sum.hours')}</dt><dd className="num">{f.hm(sum('minutes'))}</dd></div>
-        <div><dt>{t('sum.overtime')}</dt><dd className="num">{f.hm(sum('overtime'))}</dd></div>
-        <div><dt>{t('sum.paid')}</dt><dd className="num">{f.money(sum('paid'))}</dd></div>
-        <div className="ledger-pay"><dt>{t('sum.remaining')}</dt><dd className="num">{f.money(sum('remaining'))}</dd></div>
+        <div><dt>{t('sum.hours')}</dt><dd className="num">{f.hm(all.minutes)}</dd></div>
+        <div><dt>{t('sum.overtime')}</dt><dd className="num">{f.hm(all.overtime)}</dd></div>
+        <div><dt>{t('sum.paid')}</dt><dd className="num">{f.money(all.paid)}</dd></div>
+        <div className="ledger-pay"><dt>{t('sum.remaining')}</dt><dd className="num">{f.money(all.remaining)}</dd></div>
       </dl>
       )}
 

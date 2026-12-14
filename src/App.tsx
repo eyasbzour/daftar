@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
@@ -7,7 +7,7 @@ import { applyAutoClockOut, getState, save, useStore } from './lib/store'
 import { syncReminders } from './lib/reminders'
 import { applyWidgetOuts } from './lib/background'
 import { setTrouble, useTrouble } from './lib/trouble'
-import { backStack } from './components/hooks'
+import { backStack, useAppEvent } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
 import { clockedOutText, showToast, ToastHost } from './components/toast'
 import { APP_VERSION, checkForUpdate, checkIfStale, dismissUpdate, useDismissed, useUpdate } from './lib/update'
@@ -15,14 +15,12 @@ import { maybeAutoBackup } from './lib/autobackup'
 import { firstOpen, Opening } from './components/Wordmark'
 import { GuideNote, GuideSetup, PencilRing } from './components/Guide'
 import { WhatsNew } from './components/WhatsNew'
-import { useGuide } from './lib/guide'
+import { guideTab, useGuide, type Tab } from './lib/guide'
 import { markNewsSeen, useUnseenNews } from './lib/news'
 import { Today } from './screens/Today'
 import { Calendar } from './screens/Calendar'
 import { Employees } from './screens/Employees'
 import { Settings } from './screens/Settings'
-
-type Tab = 'today' | 'calendar' | 'employees' | 'settings'
 
 const TABS: [Tab, Key, typeof ClockIcon][] = [
   ['today', 'nav.today', ClockIcon],
@@ -62,9 +60,7 @@ export default function App() {
   const guide = useGuide()
   const guiding = guide !== 'setup' && guide !== 'done'
   const trouble = useTrouble()
-  // the tab the guide's step happens on, when it isn't this one. Adding works on Today only while it is empty.
-  const step = guide === 'days' ? tab : guide === 'calendar' ? 'calendar' : guide === 'see' || (guide === 'add' && employees.length > 0) ? 'employees' : 'today'
-  const elsewhere = guiding && tab !== step && !(guide === 'add' && tab === 'employees') ? step : null
+  const elsewhere = guideTab(guide, tab, employees.length)
 
   useEffect(() => {
     const html = document.documentElement
@@ -75,48 +71,29 @@ export default function App() {
   }, [settings.lang, settings.theme])
 
   // hardware back: close sheet, then leave employee detail, then go to Today, then exit
-  const onBack = useRef(() => {})
-  useEffect(() => {
-    onBack.current = () => {
-      if (backStack.length) backStack[backStack.length - 1]()
-      else if (tab === 'employees' && empId) setEmpId(null)
-      else if (tab !== 'today') setTab('today')
-      else CapApp.exitApp()
-    }
-  }, [tab, empId])
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
-    const sub = CapApp.addListener('backButton', () => onBack.current())
-    return () => void sub.then((s) => s.remove())
-  }, [])
+  useAppEvent('backButton', () => {
+    if (backStack.length) backStack[backStack.length - 1]()
+    else if (tab === 'employees' && empId) setEmpId(null)
+    else if (tab !== 'today') setTab('today')
+    else void CapApp.exitApp()
+  })
 
   // update check on launch, and again when the app returns to the foreground after a while. Only
   // the Android app: updates are APKs, and the web version is always the latest when it loads.
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
-    void checkForUpdate({ quiet: true })
-    const sub = CapApp.addListener('resume', checkIfStale)
-    return () => void sub.then((s) => s.remove())
-  }, [])
-
+  useEffect(() => { if (Capacitor.isNativePlatform()) void checkForUpdate({ quiet: true }) }, [])
   useEffect(() => { void openingChecks() }, [])
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
-    const sub = CapApp.addListener('resume', () => void openingChecks())
-    return () => void sub.then((s) => s.remove())
-  }, [])
+  useAppEvent('resume', () => {
+    checkIfStale()
+    void openingChecks()
+  })
 
   // a name tapped on the widget: daftar://person/<id>, from WidgetTapActivity
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
-    const sub = CapApp.addListener('appUrlOpen', ({ url }) => {
-      const id = url.match(/^daftar:\/\/person\/(.+)$/)?.[1]
-      if (!id) return
-      setTab('employees')
-      setEmpId(decodeURIComponent(id))
-    })
-    return () => void sub.then((s) => s.remove())
-  }, [])
+  useAppEvent('appUrlOpen', ({ url }) => {
+    const id = url.match(/^daftar:\/\/person\/(.+)$/)?.[1]
+    if (!id) return
+    setTab('employees')
+    setEmpId(decodeURIComponent(id))
+  })
 
   // keep the widget and the still-on-the-clock reminder in step with open shifts and their settings
   useEffect(() => {
@@ -127,7 +104,7 @@ export default function App() {
     <div className={`app${guiding || trouble ? ' has-top' : ''}`}>
       {(guiding || trouble) && (
         <div>
-          {guiding && <GuideNote tab={tab} person={tab === 'employees' && empId != null} go={elsewhere && `nav.${elsewhere}`} />}
+          {guiding && <GuideNote tab={tab} person={tab === 'employees' && empId != null} go={elsewhere} />}
           <TroubleBar />
         </div>
       )}

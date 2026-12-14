@@ -1,5 +1,5 @@
-import { addHours } from './dates.ts'
-import type { Earlier, Employee, Entry, OwnRates, Payment, PayRules, Settings } from './types'
+import { addHours, isoDate } from './dates.ts'
+import type { Earlier, Employee, Entry, OwnRates, Payment, PayRules, Settings, State } from './types'
 
 export const toMin = (hm: string) => {
   const [h, m] = hm.split(':').map(Number)
@@ -173,8 +173,66 @@ export function summarize(emp: Employee, entries: Entry[], s: Settings, from: st
 }
 
 /** The days paying someone now would settle. None when days paid too much outweigh what they are still owed. */
-export function daysToSettle(days: DayRow[]): DayRow[] {
+function daysToSettle(days: DayRow[]): DayRow[] {
   const due = days.filter((d) => d.settle === 'ready')
   return owedFor(due) < 0 ? [] : due
 }
-export const owedFor = (days: DayRow[]) => money(days.reduce((n, d) => n + d.owed, 0))
+const owedFor = (days: DayRow[]) => money(days.reduce((n, d) => n + d.owed, 0))
+
+/**
+ * `days` is what to mark, each at its amount, or null to clear it, as markPaid takes them. `people` is
+ * how many have any, and `amount` what they come to. `outside` is owed on days the period leaves out.
+ */
+export type PayPlan = { days: { empId: string; date: string; amount: number | null }[]; people: number; amount: number; outside: { days: number; amount: number } | null }
+
+/** What paying these people would settle, or clearing their paid marks would clear: in the period, or ever without one. */
+export function payPlan(kind: 'pay' | 'unpay', people: Employee[], { entries, settings, paid }: Pick<State, 'entries' | 'settings' | 'paid'>, period?: { from: string; to: string }): PayPlan {
+  const daysIn = (from: string, to: string) => people.flatMap((e) => {
+    const { days } = summarize(e, entries, settings, from, to, paid)
+    return (kind === 'pay' ? daysToSettle(days) : days.filter((d) => d.paid)).map((d) => ({ ...d, empId: e.id }))
+  })
+  const ever = kind === 'pay' || !period ? daysIn('0000-01-01', '9999-12-31') : []
+  const days = period ? daysIn(period.from, period.to) : ever
+  const amount = owedFor(days)
+  const outside = { days: ever.length - days.length, amount: money(owedFor(ever) - amount) }
+  return {
+    days: days.map(({ empId, date, pay }) => ({ empId, date, amount: kind === 'pay' ? pay : null })),
+    people: new Set(days.map((d) => d.empId)).size,
+    amount,
+    outside: outside.days > 0 && outside.amount > 0 ? outside : null,
+  }
+}
+
+/** Several people's figures added up. */
+export function teamTotal(sums: Summary[]) {
+  const total = (k: 'minutes' | 'regular' | 'overtime' | 'pay' | 'paid' | 'remaining') => sums.reduce((n, r) => n + r[k], 0)
+  return { minutes: total('minutes'), regular: total('regular'), overtime: total('overtime'), pay: money(total('pay')), paid: money(total('paid')), remaining: money(total('remaining')) }
+}
+
+/** Several people's days together. A day counts as paid once nobody who worked it is owed anything for it. */
+export function teamDays(sums: Summary[]) {
+  const all = new Map<string, { minutes: number; overtime: boolean; paid: boolean }>()
+  for (const d of sums.flatMap((r) => r.days)) {
+    const cur = all.get(d.date) ?? { minutes: 0, overtime: false, paid: true }
+    all.set(d.date, { minutes: cur.minutes + d.minutes, overtime: cur.overtime || d.overtime > 0, paid: cur.paid && d.paid && d.owed <= 0 })
+  }
+  return all
+}
+
+/**
+ * Someone's day so far. `open` is the shift they are on, which can have started yesterday; `last` the
+ * latest timed shift already ended today; `late` the minutes past the start of work that today's first
+ * shift began, while they are on it, or 0 within the grace period.
+ */
+export function daySoFar(empId: string, entries: Entry[], s: Settings, now: Date) {
+  const today = isoDate(now), mine = entries.filter((e) => e.empId === empId)
+  const open = mine.find(isOpen)
+  const timed = mine.filter((e) => e.date === today && e.start).sort((a, b) => a.start!.localeCompare(b.start!))
+  const late = s.dayStart && open && open === timed[0] ? toMin(open.start!) - toMin(s.dayStart) : 0
+  return {
+    open,
+    last: timed.filter((e) => e.end).at(-1),
+    minutes: mine.filter((e) => e.date === today || e === open).reduce((n, e) => n + entryMinutes(e, now.getTime()), 0),
+    late: late > s.lateGrace ? late : 0,
+  }
+}
