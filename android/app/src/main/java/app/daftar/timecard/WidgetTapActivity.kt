@@ -5,23 +5,31 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import org.json.JSONObject
 import java.io.File
 
 /**
  * Every tap on a widget row lands here, as daftar://person/<id>, daftar://out/<shift> or
- * daftar://undo/<shift>. It shows nothing and is gone at once. An activity rather than a broadcast
+ * daftar://undo/<shift>. It shows nothing (but a message when a tap could not be saved) and is gone at once. An activity rather than a broadcast
  * because the rows of a scrolling list share one PendingIntent, and a person's page needs an activity.
  */
 class WidgetTapActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val uri = intent.data
-        when (uri?.host) {
+        val saved = when (uri?.host) {
             OUT -> WidgetOuts.set(this, uri.lastPathSegment!!, System.currentTimeMillis())
             UNDO -> WidgetOuts.set(this, uri.lastPathSegment!!, null)
             // App.tsx opens the page from the link; with no link (a blank line) the app just opens
-            else -> startActivity(Intent(Intent.ACTION_VIEW, uri, this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            else -> {
+                startActivity(Intent(Intent.ACTION_VIEW, uri, this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }
+        }
+        if (!saved) {
+            val failed = DaftarWidgetProvider.words(this).optString("failed").ifEmpty { "Couldn't save that. Open Daftar to do it there." }
+            Toast.makeText(applicationContext, failed, Toast.LENGTH_LONG).show()
         }
         if (uri?.host == OUT || uri?.host == UNDO) DaftarWidgetProvider.updateAll(this)
         finish()
@@ -50,10 +58,10 @@ object WidgetOuts {
         emptyMap() // no file: nothing is waiting
     }
 
-    /** Clocks a shift out at `at`, or takes that back with null. */
-    fun set(context: Context, shift: String, at: Long?) {
+    /** Clocks a shift out at `at`, or takes that back with null. False when it could not be saved: nothing changed then. */
+    fun set(context: Context, shift: String, at: Long?): Boolean {
         val outs = read(context).toMutableMap()
         if (at == null) outs.remove(shift) else outs[shift] = at
-        file(context).writeText(JSONObject(outs as Map<*, *>).toString())
+        return NotebookPlugin.replace(file(context), JSONObject(outs as Map<*, *>).toString())
     }
 }

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { autoCloseEnd, entryMinutes, isLive, isOpen } from './pay'
 import { isoDate, nowHM } from './dates'
 import { asciiDigits } from './names'
+import { setTrouble } from './trouble'
 import type { Employee, Entry, Payment, Settings, State, Tombstone } from './types'
 
 const KEY = 'daftar.v1'
@@ -38,22 +39,66 @@ const defaults: State = {
 /** Fills in what older saves (or backups) lack: settings added since, the paid list. */
 const complete = (saved: Partial<State>): State => ({ ...defaults, ...saved, settings: { ...defaults.settings, ...saved.settings } })
 
+/**
+ * The notebook's own file in the Android app (NotebookPlugin.java), where write() returns once the
+ * save is on the disk. The browser storage beside it is the spare. The web version has only that.
+ */
+const file = (globalThis as { DaftarNotebook?: { read: () => string; write: (text: string) => boolean } }).DaftarNotebook
+
+/** A saved copy: the notebook and how many saves it has seen. The higher of two is the newer. */
+type Saved = Partial<State> & { saves?: number }
+let saves = 0
+
+/** The copy, null if nothing was ever saved there, or 'damaged'. */
+function read(text: () => string | null | undefined): Saved | null | 'damaged' {
+  try { return JSON.parse(text() || 'null') } catch { return 'damaged' }
+}
+
 function load(): State {
+  const inFile = read(() => file?.read()), inBrowser = read(() => localStorage.getItem(KEY))
+  const own = inFile === 'damaged' ? null : inFile, spare = inBrowser === 'damaged' ? null : inBrowser
+  const newest = own && (own.saves ?? 0) >= (spare?.saves ?? 0) ? own : spare
+  if (!newest) {
+    setTrouble('lost', inFile === 'damaged' || inBrowser === 'damaged')
+    return defaults
+  }
+  setTrouble('read', inFile === 'damaged')
+  const { saves: n = 0, ...saved } = newest
+  saves = n
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (saved) return complete(saved)
-  } catch { /* corrupt storage falls back to defaults */ }
-  return defaults
+    const found = complete(saved)
+    // no file yet (an update from before it), or its last save failed
+    if (newest !== own && file) setTrouble('save', !file.write(JSON.stringify({ ...found, saves })))
+    return found
+  } catch { return defaults }
 }
 
 let state = load()
 /** Nothing was saved on this device before this start. */
 export const firstStart = state === defaults
 const subs = new Set<() => void>()
+let unwritten: string | null = null
+
+/** Saves the notebook as it is now. A save that fails is said over the screen until one works. */
+export function save() {
+  const text = JSON.stringify({ ...state, saves: ++saves })
+  let spared = true
+  try { localStorage.setItem(KEY, text) } catch { spared = false }
+  if (!file) return setTrouble('save', !spared)
+  // once for everything a tap changes: paying a month marks every day of it
+  if (unwritten == null) {
+    queueMicrotask(() => {
+      const last = unwritten!
+      unwritten = null
+      setTrouble('save', !file.write(last))
+    })
+  }
+  unwritten = text
+}
 
 function update(fn: (s: State) => State) {
   state = fn(state)
-  localStorage.setItem(KEY, JSON.stringify(state))
+  save()
   subs.forEach((f) => f())
 }
 
@@ -67,6 +112,7 @@ export const getState = () => state
 export function replaceState(next: Partial<State>): State {
   const before = state
   update(() => complete(next))
+  setTrouble('lost', false)
   return before
 }
 

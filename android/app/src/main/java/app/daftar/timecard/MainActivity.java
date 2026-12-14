@@ -32,6 +32,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // The background cap/reminder worker, driven from lib/background.ts on the web side.
         registerPlugin(DaftarBackgroundPlugin.class);
+        // The notebook's file on the phone, for lib/store.ts.
+        registerPlugin(NotebookPlugin.class);
         // Leave the splash on top until the page under it has drawn, or a blank white screen shows in
         // between. (setKeepOnScreenCondition would not do: it stops the page from drawing meanwhile.)
         SplashScreen.installSplashScreen(this).setOnExitAnimationListener((view) -> {

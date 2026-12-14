@@ -44,14 +44,17 @@ class DaftarWidgetProvider : AppWidgetProvider() {
             for (id in ids) updateWidget(context, manager, id)
         }
 
+        /** The snapshot the app left, with the widget's wording in the app's language. */
+        fun words(context: Context): JSONObject = try {
+            JSONObject(File(context.filesDir, CapWorkerLogic.FILE_WIDGET_STATE).readText())
+        } catch (e: Exception) {
+            JSONObject() // the app has not been opened yet
+        }
+
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_daftar)
             var onClock = emptyList<Shift>()
-            val words = try {
-                JSONObject(File(context.filesDir, CapWorkerLogic.FILE_WIDGET_STATE).readText())
-            } catch (e: Exception) {
-                JSONObject() // the app has not been opened yet
-            }
+            val words = words(context)
             // Localized patterns ({n} unsubstituted); empty = English fallback (snapshots from before each was added).
             fun word(key: String, english: String) = words.optString(key).ifEmpty { english }
             words.optJSONArray("onClock")?.let { arr ->

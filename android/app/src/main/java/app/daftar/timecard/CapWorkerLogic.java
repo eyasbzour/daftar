@@ -41,6 +41,8 @@ public final class CapWorkerLogic {
         /** The widget's button, and the one that takes it back. */
         public final String out;
         public final String undo;
+        /** What the widget says when a tap could not be saved. */
+        public final String failed;
         /** Half-day marks for 12-hour times; both empty on a 24-hour clock. */
         public final String am;
         public final String pm;
@@ -48,7 +50,7 @@ public final class CapWorkerLogic {
         public final List<EntryInput> entries;
 
         public SnapshotInput(double capHrs, String remindAt, String remindTitle, String subNone,
-                             String subMany, String out, String undo, String am, String pm,
+                             String subMany, String out, String undo, String failed, String am, String pm,
                              Map<String, String> employeeNames,
                              List<EntryInput> entries) {
             this.capHrs = capHrs;
@@ -58,6 +60,7 @@ public final class CapWorkerLogic {
             this.subMany = subMany;
             this.out = out;
             this.undo = undo;
+            this.failed = failed;
             this.am = am;
             this.pm = pm;
             this.employeeNames = employeeNames;
@@ -164,6 +167,7 @@ public final class CapWorkerLogic {
             snap.optString("subMany", ""),
             snap.optString("out", ""),
             snap.optString("undo", ""),
+            snap.optString("failed", ""),
             snap.optString("am", ""),
             snap.optString("pm", ""),
             names,

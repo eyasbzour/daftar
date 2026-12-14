@@ -3,18 +3,19 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { formatters } from './i18n'
 import { WIDGET_STATE_FILE } from './nativeFiles'
 import { isLive } from './pay'
+import { setTrouble } from './trouble'
 import type { State } from './types'
 
 /**
  * The widget's wording: its sub-line patterns ({n} stays in and the widget provider substitutes
- * it), its button and the one that takes it back, and the half-day marks for times, which are empty on a 24-hour clock.
+ * it), its button and the one that takes it back, what it says when a tap could not be saved, and the half-day marks for times, which are empty on a 24-hour clock.
  */
-export type WidgetSubStrings = { none: string; many: string; out: string; undo: string; am: string; pm: string }
+export type WidgetSubStrings = { none: string; many: string; out: string; undo: string; failed: string; am: string; pm: string }
 
 export function widgetStrings(state: State): WidgetSubStrings {
   const { t, am, pm } = formatters(state.settings)
   const twelve = state.settings.clock === 12
-  return { none: t('widget.none'), many: t('widget.many'), out: t('widget.out'), undo: t('common.undo'), am: twelve ? am : '', pm: twelve ? pm : '' }
+  return { none: t('widget.none'), many: t('widget.many'), out: t('widget.out'), undo: t('common.undo'), failed: t('widget.failed'), am: twelve ? am : '', pm: twelve ? pm : '' }
 }
 
 export type WidgetSnapshot = {
@@ -25,6 +26,7 @@ export type WidgetSnapshot = {
   subMany: string
   out: string
   undo: string
+  failed: string
   // the half-day marks, for the time of a clock-out on the widget
   am: string
   pm: string
@@ -44,6 +46,7 @@ export function widgetSnapshot(state: State, sub: WidgetSubStrings, now = new Da
     subMany: sub.many,
     out: sub.out,
     undo: sub.undo,
+    failed: sub.failed,
     am: sub.am,
     pm: sub.pm,
   }
@@ -52,9 +55,9 @@ export function widgetSnapshot(state: State, sub: WidgetSubStrings, now = new Da
 let lastKey = ''
 
 /**
- * Leaves the snapshot where the Android widget can read it. The widget cannot open the app's
+ * Leaves the snapshot where the Android widget can read it. The widget does not read the app's
  * notebook itself, so the app writes it on every clock change; the widget refreshes from the
- * file on its own schedule and when tapped. Native only; failures are swallowed.
+ * file on its own schedule and when tapped. Native only; a failure is said over the screen.
  */
 export async function syncWidget(state: State) {
   if (!Capacitor.isNativePlatform()) return
@@ -69,5 +72,9 @@ export async function syncWidget(state: State) {
       directory: Directory.Data,
       encoding: Encoding.UTF8,
     })
-  } catch { /* the widget is a picture of the app, never a requirement for it */ }
+    setTrouble('sync', false)
+  } catch {
+    lastKey = '' // the next change tries again
+    setTrouble('sync', true)
+  }
 }

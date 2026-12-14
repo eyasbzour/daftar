@@ -580,7 +580,16 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 @keyframes cover-open { to { transform: rotateY(105deg); } } /* from the right, as an Arabic notebook does */
 
 /* ---------- the first-run guide: a note over the screen, and a pencil loop round the next button ---------- */
-.app.has-guide { grid-template-rows: auto 1fr auto; }
+.app.has-top { grid-template-rows: auto 1fr auto; } /* the guide's note, or something that could not be saved */
+.trouble {
+  display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 16px;
+  border-bottom: 1px solid var(--danger);
+  background: light-dark(oklch(0.95 0.03 25), oklch(0.28 0.05 25)); color: var(--text);
+  font-size: 14px; line-height: 1.4; font-weight: 600;
+}
+[dir="rtl"] .trouble { padding: 10px 16px 10px 8px; }
+.trouble span { flex: 1; min-width: 0; text-wrap: pretty; }
+.trouble button { flex: none; }
 .guide {
   display: grid; gap: 2px; padding: 12px 8px 4px 16px;
   border-bottom: 1px solid var(--line);

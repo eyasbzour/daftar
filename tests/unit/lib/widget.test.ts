@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { widgetSnapshot, widgetStrings } from '../../../src/lib/widget.ts'
 import { employee, entry, makeState } from '../../helpers/state.ts'
 
-const sub = { none: 'No one on the clock', many: '{n} on the clock', out: 'Out', undo: 'Undo', am: 'AM', pm: 'PM' }
+const sub = { none: 'No one on the clock', many: '{n} on the clock', out: 'Out', undo: 'Undo', failed: '', am: 'AM', pm: 'PM' }
 const now = new Date(2026, 11, 10, 12, 0) // 10 Dec 2026, 12:00 local
 
 test('only live (open, started within a day) entries are on the clock, with name and since', () => {
@@ -38,9 +38,9 @@ test('an entry for an unknown employee shows as ?', () => {
 test('the localized sub patterns pass through unchanged, placeholders and all', () => {
   const state = makeState({ settings: { lang: 'ar' } })
   const arSub = widgetStrings(state)
-  assert.deepEqual(arSub, { none: 'لا أحد في الدوام', many: '{n} في الدوام', out: 'خروج', undo: 'تراجع', am: 'ص', pm: 'م' })
+  assert.deepEqual(arSub, { none: 'لا أحد في الدوام', many: '{n} في الدوام', out: 'خروج', undo: 'تراجع', failed: 'تعذّر الحفظ. افتح دفتر وسجّل من هناك.', am: 'ص', pm: 'م' })
   const snap = widgetSnapshot(state, arSub, now)
-  assert.deepEqual([snap.subNone, snap.subMany, snap.out, snap.undo, snap.am, snap.pm], Object.values(arSub))
+  assert.deepEqual([snap.subNone, snap.subMany, snap.out, snap.undo, snap.failed, snap.am, snap.pm], Object.values(arSub))
   assert.deepEqual(snap.onClock, [])
 })
 

@@ -3,6 +3,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { NATIVE_STATE_FILE, PENDING_CLOSURES_FILE, readPrivateText, WIDGET_OUTS_FILE } from './nativeFiles'
 import { autoCloseEnd, isOpen } from './pay'
 import { clockOutAll, closeEntries, getState } from './store'
+import { setTrouble } from './trouble'
 import type { WidgetSubStrings } from './widget'
 import type { Entry, State } from './types'
 
@@ -19,6 +20,7 @@ export type NativeSnapshot = {
   subMany: string
   out: string
   undo: string
+  failed: string
   // The half-day marks for 12-hour times in widget-state.json; both empty on a 24-hour clock.
   am: string
   pm: string
@@ -37,6 +39,7 @@ export function nativeSnapshot(state: State, now = new Date()): NativeSnapshot {
     subMany: '',
     out: '',
     undo: '',
+    failed: '',
     am: '',
     pm: '',
     entries: state.entries.filter(isOpen).map((e) => ({ id: e.id, empId: e.empId, date: e.date, start: e.start, keepOpen: e.keepOpen })),
@@ -48,19 +51,23 @@ let lastKey = ''
 
 /**
  * Leaves the snapshot where the Android background worker can read it, and makes sure the
- * worker is scheduled. The worker cannot read the notebook itself (it lives in the WebView),
+ * worker is scheduled. The worker does not read the notebook itself,
  * so the app hands it a copy on every change; the worker closes shifts past the cap into a
  * pending file, and posting reminders is its job, not the web's.
  */
 export async function syncBackground(state: State, remindTitle: string, sub: WidgetSubStrings) {
   if (Capacitor.getPlatform() !== 'android') return
-  const snap = { ...nativeSnapshot(state), remindTitle, subNone: sub.none, subMany: sub.many, out: sub.out, undo: sub.undo, am: sub.am, pm: sub.pm }
-  const key = JSON.stringify({ a: snap.autoOutHrs, r: snap.remindAt, t: snap.remindTitle, w: [snap.subNone, snap.subMany, snap.out, snap.undo, snap.am, snap.pm], e: snap.entries, p: snap.employees })
+  const snap = { ...nativeSnapshot(state), remindTitle, subNone: sub.none, subMany: sub.many, out: sub.out, undo: sub.undo, failed: sub.failed, am: sub.am, pm: sub.pm }
+  const key = JSON.stringify({ a: snap.autoOutHrs, r: snap.remindAt, t: snap.remindTitle, w: [snap.subNone, snap.subMany, snap.out, snap.undo, snap.failed, snap.am, snap.pm], e: snap.entries, p: snap.employees })
   if (key === lastKey) return
   lastKey = key
   try {
     await Filesystem.writeFile({ path: NATIVE_STATE_FILE, data: JSON.stringify(snap), directory: Directory.Data, encoding: Encoding.UTF8 })
-  } catch { /* the worker reads the previous snapshot; the next change rewrites it */ }
+    setTrouble('sync', false)
+  } catch {
+    lastKey = '' // the worker goes by the previous snapshot until a change writes this one
+    setTrouble('sync', true)
+  }
   try { await DaftarBackground.configure() }
   catch { /* no worker on this build: the on-open checks still apply */ }
 }
@@ -78,7 +85,7 @@ export async function applyWidgetOuts(): Promise<Entry[]> {
   const out: Entry[] = []
   try {
     for (const [id, at] of Object.entries(JSON.parse(raw) as Record<string, number>)) out.push(...clockOutAll(new Date(at), id))
-  } catch { /* a damaged note is dropped below, like a spent one */ }
+  } catch { setTrouble('outs', true) /* damaged: dropped below, like a spent one */ }
   await Filesystem.deleteFile({ path: WIDGET_OUTS_FILE, directory: Directory.Data }).catch(() => {})
   return out
 }

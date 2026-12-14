@@ -26,6 +26,7 @@ public class CapWorkerParseTest {
             + "\"subMany\": \"many:{n}\","
             + "\"out\": \"Out\","
             + "\"undo\": \"Undo\","
+            + "\"failed\": \"Not saved\","
             + "\"am\": \"AM\","
             + "\"pm\": \"PM\","
             + "\"employees\": ["
@@ -49,6 +50,7 @@ public class CapWorkerParseTest {
         assertEquals("many:{n}", input.subMany);
         assertEquals("Out", input.out);
         assertEquals("Undo", input.undo);
+        assertEquals("Not saved", input.failed);
         assertEquals("AM", input.am);
         assertEquals("PM", input.pm);
 

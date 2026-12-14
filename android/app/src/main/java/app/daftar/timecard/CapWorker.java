@@ -97,6 +97,7 @@ public class CapWorker extends Worker {
             .put("subMany", input.subMany)
             .put("out", input.out)
             .put("undo", input.undo)
+            .put("failed", input.failed)
             .put("am", input.am)
             .put("pm", input.pm);
         JSONArray onClock = new JSONArray();
