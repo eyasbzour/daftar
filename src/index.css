@@ -759,7 +759,7 @@ span.demo-write { font-size: 13px; color: oklch(0.48 0.012 150); }
 .toast {
   pointer-events: auto; display: flex; align-items: center; gap: 12px;
   min-height: 48px; padding: 0 8px 0 16px; border-radius: var(--r);
-  background: var(--ink); color: var(--ink-text); font-size: 15px;
+  background: var(--ink); color: var(--ink-text); font-size: 15px; white-space: pre-line;
   box-shadow: 0 8px 24px oklch(0.2 0.02 150 / 0.25);
   animation: toast-in 220ms var(--ease);
 }

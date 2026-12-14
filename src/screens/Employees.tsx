@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftIcon, CheckCircleIcon, CircleDashedIcon, CircleIcon, ExportIcon, FileCsvIcon, FilePdfIcon, FileXlsIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useFmt } from '../lib/i18n'
-import { defaultRate, ownRate, perKey, rateOf, summarize, type DayRow } from '../lib/pay'
+import { daysToSettle, defaultRate, isOpen, ownRate, owedFor, perKey, rateOf, summarize, type DayRow } from '../lib/pay'
 import type { Period } from '../lib/export'
-import { deleteEmployee, getState, saveSettings, restoreEmployee, markPaid, numText, parseNum, saveEmployee, useStore } from '../lib/store'
+import { deleteEmployees, getState, saveSettings, markPaid, numText, parseNum, saveEmployee, useStore } from '../lib/store'
 import { type EmpSort, type Employee } from '../lib/types'
 import { matchesSearch, sortByName } from '../lib/names'
 import { ConfirmSheet, Sheet } from '../components/Sheet'
@@ -50,7 +50,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   // when each person last worked: "date start", a running shift counting as now
   const last = new Map<string, string>()
   for (const e of entries) {
-    const at = `${e.date} ${e.start && !e.end && e.hours == null ? '~' : e.start ?? ''}`
+    const at = `${e.date} ${isOpen(e) ? '~' : e.start ?? ''}`
     if (at > (last.get(e.empId) ?? '')) last.set(e.empId, at)
   }
   const sort = settings.empSort
@@ -60,39 +60,30 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
     : byName
   const shown = ordered.filter((e) => matchesSearch(e, q))
 
-  // The ticked people's days: what Pay would settle (unpaid, or paid before the hours changed; not
-  // a shift still on the clock) and what Unpay would clear. Pay looks at every date unless asked
-  // for one period; Unpay only ever clears a period's marks.
+  // The ticked people's days: what Pay would settle, and what Unpay would clear. Pay looks at every
+  // date unless asked for one period; Unpay only ever clears a period's marks.
   const chosen = employees.filter((e) => picked?.has(e.id))
-  const daysIn = (a: string, b: string) => chosen.flatMap((e) => summarize(e, entries, settings, a, b, paid).days.map((d) => ({ e, d })))
-  const owes = (d: DayRow) => !d.open && (!d.paid || d.changed)
-  const owed = (d: DayRow) => d.pay - (d.changed ? d.paidAmount : 0)
-  const periodDays = asking ? daysIn(from, to) : []
-  const allOwed = asking && ask === 'pay' ? daysIn('0000-01-01', '9999-12-31').filter(({ d }) => owes(d)) : []
-  const periodOwed = periodDays.filter(({ d }) => owes(d))
+  const daysIn = (a: string, b: string, which: (days: DayRow[]) => DayRow[]) =>
+    chosen.flatMap((e) => which(summarize(e, entries, settings, a, b, paid).days).map((d) => ({ e, d })))
+  const owed = (list: { d: DayRow }[]) => owedFor(list.map((x) => x.d))
+  const paying = asking && ask === 'pay'
+  const allOwed = paying ? daysIn('0000-01-01', '9999-12-31', daysToSettle) : []
+  const periodOwed = paying && scope === 'period' ? daysIn(from, to, daysToSettle) : []
   const toPay = scope === 'owed' ? allOwed : periodOwed
-  const toUnpay = periodDays.filter(({ d }) => d.paid)
+  const toUnpay = asking && ask === 'unpay' ? daysIn(from, to, (days) => days.filter((d) => d.paid)) : []
   // owed on days the period leaves out, said under the question so they are not missed
   const outside = scope === 'period' ? allOwed.length - periodOwed.length : 0
-  const outsideAmount = allOwed.reduce((n, { d }) => n + owed(d), 0) - periodOwed.reduce((n, { d }) => n + owed(d), 0)
+  const outsideAmount = owed(allOwed) - owed(periodOwed)
   const askFor = (kind: 'pay' | 'unpay' | 'delete') => {
     setAsk(kind)
     if (kind === 'pay') setScope('owed')
     setAsking(true)
   }
   const confirmed = () => {
-    // each day's mark as it was, for Undo: none, or the amount paid before the hours changed
-    const settle = (days: typeof toPay, mark: (d: DayRow) => number | null, done: string) => {
-      const before = days.map(({ e, d }) => [e.id, d.date, d.paid ? d.paidAmount : null] as const)
-      days.forEach(({ e, d }) => markPaid(e.id, d.date, mark(d)))
-      showToast(done, () => before.forEach(([id, date, amount]) => markPaid(id, date, amount)))
-    }
-    if (ask === 'pay') settle(toPay, (d) => d.pay, t('bulk.paidDone', { days: daysN(toPay.length) }))
-    if (ask === 'unpay') settle(toUnpay, () => null, t('bulk.unpaidDone', { days: daysN(toUnpay.length) }))
-    if (ask === 'delete') {
-      const removed = chosen.map((e) => deleteEmployee(e.id)).filter((r) => r != null)
-      showToast(t('bulk.deleted', { n: removed.length }), () => removed.forEach(restoreEmployee))
-    }
+    const marks = (days: typeof toPay, amount: (d: DayRow) => number | null) => markPaid(days.map(({ e, d }) => ({ empId: e.id, date: d.date, amount: amount(d) })))
+    if (ask === 'pay') showToast(t('bulk.paidDone', { days: daysN(toPay.length) }), marks(toPay, (d) => d.pay))
+    if (ask === 'unpay') showToast(t('bulk.unpaidDone', { days: daysN(toUnpay.length) }), marks(toUnpay, () => null))
+    if (ask === 'delete') showToast(t('bulk.deleted', { n: chosen.length }), deleteEmployees(chosen.map((e) => e.id)))
     setPicked(null)
   }
   const pick = (ids: string[], on: boolean) => setPicked((p) => { const next = new Set(p); for (const id of ids) if (on) next.add(id); else next.delete(id); return next })
@@ -105,7 +96,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
   // Pay and Unpay ask with what they cover on top, the question following it as it changes
   const settles = ask === 'pay' ? toPay : toUnpay
   const question = !settles.length ? t(ask === 'unpay' ? 'bulk.nothingPaid' : scope === 'owed' ? 'bulk.nothingOwed' : 'bulk.nothingToPay')
-    : ask === 'pay' ? t('bulk.payQ', { days: daysN(toPay.length), people: whoN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(toPay.reduce((n, { d }) => n + owed(d), 0)) })
+    : ask === 'pay' ? t('bulk.payQ', { days: daysN(toPay.length), people: whoN(new Set(toPay.map((x) => x.e.id)).size), amount: f.money(owed(toPay)) })
     : t('bulk.unpayQ', { days: daysN(toUnpay.length), people: whoN(new Set(toUnpay.map((x) => x.e.id)).size) })
 
   // A new person lands somewhere in the alphabetical list, so keep the list in place and point
@@ -226,7 +217,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
           )}
           {(ask === 'unpay' || scope === 'period') && <PeriodPicker state={period} />}
           <p className="confirm-text">{question}</p>
-          {outside > 0 && <p className="muted">{t('bulk.owedOutside', { days: daysN(outside), amount: f.money(outsideAmount) })}</p>}
+          {outside > 0 && outsideAmount > 0 && <p className="muted">{t('bulk.owedOutside', { days: daysN(outside), amount: f.money(outsideAmount) })}</p>}
           <div className="actions">
             <span className="spacer" />
             <button type="button" className="btn btn-ghost" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
@@ -300,7 +291,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
         <div className="top-title">
           <h1 dir="auto">{emp.name}</h1>
           <p className="muted num">
-            {t(perKey(settings), { rate: f.money(r.rate) })}
+            {f.rates(r.by)}
             {ownRate(emp, settings) != null && <span className="tag">{t('emp.ownRate')}</span>}
             {emp.phone && <> <a className="ltr" href={`tel:${emp.phone}`}>{emp.phone}</a></>}
           </p>
@@ -332,7 +323,9 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
           <span className="days-head-paid">{t('sum.paid')}</span>
         </div>
         <ul className="list days">
-          {r.days.map((d) => (
+          {r.days.map((d) => {
+            const growing = d.settle === 'growing'
+            return (
             <li key={d.date} className="day-line">
               <button className="day-row" onClick={() => setDay(d.date)}>
                 <span className="day-date">{f.day(d.date)}</span>
@@ -346,18 +339,17 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
                   {/* paid, then the hours changed: say by how much, which way */}
                   {d.changed && (
                     <span className="paid-changed">
-                      {d.pay > d.paidAmount ? t('pay.owedMore', { amount: f.money(d.pay - d.paidAmount) }) : t('pay.overpaid', { amount: f.money(d.paidAmount - d.pay) })}
+                      {t(d.owed > 0 ? 'pay.owedMore' : 'pay.overpaid', { amount: f.money(Math.abs(d.owed)) })}
                     </span>
                   )}
                 </span>
               </button>
-              {/* a shift still on the clock has pay that is still growing, so it can't be settled yet */}
               <button
                 className={`day-paid${d.paid ? ' is-paid' : ''}${d.changed ? ' is-changed' : ''}`}
                 aria-pressed={d.paid}
-                aria-label={d.changed ? t('pay.markAgain') : d.paid ? t('pay.markUnpaid') : d.open ? t('pay.openShift') : t('pay.markPaid')}
-                title={!d.paid && d.open ? t('pay.openShift') : undefined}
-                disabled={!d.paid && d.open}
+                aria-label={growing ? t('pay.openShift') : d.changed ? t('pay.markAgain') : d.paid ? t('pay.markUnpaid') : t('pay.markPaid')}
+                title={growing ? t('pay.openShift') : undefined}
+                disabled={growing}
                 onClick={() => question(d)}
               >
                 {/* a round checkbox: empty is owed, filled is paid; a warning when the pay moved after paying */}
@@ -367,7 +359,8 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
                   : <CircleIcon size={24} />}
               </button>
             </li>
-          ))}
+            )
+          })}
         </ul>
         </>
       )}
@@ -382,7 +375,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
           date: f.day(ask.date), now: f.money(ask.now), was: f.money(ask.was),
         })}
         confirmLabel={ask?.kind === 'unpay' ? t('pay.markUnpaid') : t('pay.markPaid')}
-        onConfirm={() => ask && markPaid(emp.id, ask.date, ask.kind === 'unpay' ? null : ask.now)}
+        onConfirm={() => ask && markPaid([{ empId: emp.id, date: ask.date, amount: ask.kind === 'unpay' ? null : ask.now }])}
         onClose={() => setAsking(false)}
       />
     </>
@@ -528,10 +521,10 @@ function EmployeeFormBody({ emp, step, onClose, onCreated, onDeleted }: { emp?: 
   }
   const reallyDelete = () => {
     if (!emp) return
-    const removed = deleteEmployee(emp.id)
+    const undo = deleteEmployees([emp.id])
     done()
     onDeleted?.()
-    if (removed) showToast(t('toast.employeeDeleted', { name: emp.name }), () => restoreEmployee(removed))
+    showToast(t('toast.employeeDeleted', { name: emp.name }), undo)
   }
 
   return (
@@ -551,7 +544,7 @@ function EmployeeFormBody({ emp, step, onClose, onCreated, onDeleted }: { emp?: 
       <Field
         label={t(byDay ? 'emp.dayRate' : 'emp.rate')}
         error={rateError}
-        hint={fallback > 0 ? t(byDay ? 'emp.dayRateHint' : 'emp.rateHint', { rate: f.money(fallback) }) : t(byDay ? 'emp.dayRateHintUnset' : 'emp.rateHintUnset')}
+        hint={`${fallback > 0 ? t(byDay ? 'emp.dayRateHint' : 'emp.rateHint', { rate: f.money(fallback) }) : t(byDay ? 'emp.dayRateHintUnset' : 'emp.rateHintUnset')}${emp ? ` ${t('emp.rateFrom')}` : ''}`}
       >
         <input type="text" inputMode="decimal" value={rate} placeholder={fallback > 0 ? numText(fallback) : undefined} aria-invalid={!!rateError} onChange={(e) => { setRate(e.target.value); setRateError('') }} onBlur={() => { if (parseNum(rate) >= 0) setRate(numText(parseNum(rate))) }} />
       </Field>

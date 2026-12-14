@@ -2,16 +2,17 @@ import { useState } from 'react'
 import { PlusIcon, XIcon } from '@phosphor-icons/react'
 import { useFmt } from '../lib/i18n'
 import { defaultRate, entryMinutes, isLive, ownRate, toMin } from '../lib/pay'
-import { clockIn, clockOut, clockOutAll, openEntry, restoreEntries, resumeEntry, unaddEntry, useStore } from '../lib/store'
+import { clockIn, clockOut, openEntry, reopen, useStore } from '../lib/store'
 import { isoDate } from '../lib/dates'
 import { matchesSearch, sortByName } from '../lib/names'
 import { type Employee, type Entry } from '../lib/types'
-import { showToast } from '../components/toast'
+import { clockedOutText, showToast } from '../components/toast'
 import { Empty, PickBox, SearchField, SelectToggle } from '../components/ui'
 import { useBack, useNow } from '../components/hooks'
 import { Wordmark } from '../components/Wordmark'
 import { PencilRing } from '../components/Guide'
 import { useGuide } from '../lib/guide'
+import { ForgottenSheet } from './Day'
 import { EmployeeForm } from './Employees'
 
 /** Above this many people Today gets a search box. */
@@ -29,6 +30,8 @@ export function Today({ goSettings }: { goSettings: () => void }) {
   const [q, setQ] = useState('')
   // ticking people to clock several in or out at once; null while not choosing
   const [picked, setPicked] = useState<Set<string> | null>(null)
+  // open for over a day, so clocking out asks when each one ended, one after another
+  const [forgotten, setForgotten] = useState<Entry[]>([])
 
   const everyone = sortByName(employees, f.locale)
   const people = everyone.filter((e) => matchesSearch(e, q))
@@ -39,19 +42,17 @@ export function Today({ goSettings }: { goSettings: () => void }) {
   const liveCount = entries.filter((e) => isLive(e, now.getTime())).length
   const longDate = new Intl.DateTimeFormat(f.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now)
 
-  const clockEveryoneOut = () => {
-    const before = clockOutAll()
-    showToast(t('toast.clockedOutAll', { n: before.length }), () => restoreEntries(before))
+  // every clock action says what it did, with an Undo
+  const doClockIn = (emps: Employee[]) => {
+    const undo = clockIn(emps.map((e) => e.id))
+    showToast(emps.length === 1 ? t('toast.clockedIn', { name: emps[0].name }) : t('toast.clockedInN', { n: emps.length }), undo)
   }
-
-  // every clock action says what it did, with an Undo, like clocking everyone out
-  const doClockIn = (emp: Employee) => {
-    const id = clockIn(emp.id)
-    showToast(t('toast.clockedIn', { name: emp.name }), () => unaddEntry(id))
-  }
-  const doClockOut = (emp: Employee, open: Entry) => {
-    const mins = clockOut(open)
-    showToast(mins == null ? t('toast.clockOutDropped', { name: emp.name }) : t('toast.clockedOut', { name: emp.name, h: f.hm(mins) }), () => restoreEntries([open]))
+  const doClockOut = (emps: Employee[]) => {
+    const open = emps.map((e) => openEntry(entries, e.id)!)
+    const out = clockOut(open.map((e) => e.id))
+    const ended = new Set([...out.closed, ...out.dropped].map((e) => e.id))
+    if (ended.size) showToast(clockedOutText(f, out), out.undo)
+    setForgotten(open.filter((e) => !ended.has(e.id)))
   }
   const pick = (ids: string[], on: boolean) => setPicked((p) => {
     const next = new Set(p)
@@ -60,19 +61,9 @@ export function Today({ goSettings }: { goSettings: () => void }) {
   })
   useBack(picked != null, () => setPicked(null))
   const picking = picked ? ' is-picking' : ''
-  const pickedIn = others.filter((e) => picked?.has(e.id))
-  const pickedOut = onShift.filter((e) => picked?.has(e.id))
-  const clockInPicked = () => {
-    const ids = pickedIn.map((e) => clockIn(e.id))
-    showToast(t('toast.clockedInN', { n: ids.length }), () => ids.forEach(unaddEntry))
-    setPicked(null)
-  }
-  const clockOutPicked = () => {
-    const open = pickedOut.map((e) => openEntry(entries, e.id)!)
-    open.forEach(clockOut)
-    showToast(t('toast.clockedOutAll', { n: open.length }), () => restoreEntries(open))
-    setPicked(null)
-  }
+  // from everyone, not just the people a search is showing
+  const pickedOut = everyone.filter((e) => picked?.has(e.id) && openEntry(entries, e.id))
+  const pickedIn = everyone.filter((e) => picked?.has(e.id) && !openEntry(entries, e.id))
   // a group's own "All" box: ticks everyone in it, or clears them once all are ticked
   const groupBox = (list: Employee[]) => list.length > 1 && (
     <label className="pick-all when-picking">
@@ -82,8 +73,8 @@ export function Today({ goSettings }: { goSettings: () => void }) {
   )
 
   const doResume = (emp: Employee, last: Entry) => {
-    resumeEntry(last)
-    showToast(t('toast.resumed', { name: emp.name }), () => restoreEntries([last]))
+    const undo = reopen([last])
+    showToast(t('toast.resumed', { name: emp.name }), undo)
   }
 
   const row = (emp: Employee) => {
@@ -97,7 +88,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
     // came in later than work starts (Settings), on their first shift of the day; a few minutes are no news
     const first = entries.filter((e) => e.empId === emp.id && e.date === today && e.start).sort((a, b) => a.start!.localeCompare(b.start!))[0]
     const late = settings.dayStart && open && open === first ? toMin(open.start!) - toMin(settings.dayStart) : 0
-    const onClockIn = () => (last ? setChoosing(emp.id) : doClockIn(emp))
+    const onClockIn = () => (last ? setChoosing(emp.id) : doClockIn([emp]))
     return (
       <li key={emp.id} className={`clock-row${open ? ' is-in' : ''}`}>
         <PickBox label={emp.name} checked={picked?.has(emp.id) ?? false} onChange={(on) => pick([emp.id], on)} />
@@ -110,7 +101,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
         </div>
         {open && <span className="clock-timer num">{f.hm(worked)}</span>}
         {choosing !== emp.id && (
-          <button className={`btn ${open ? 'btn-ink' : 'btn-primary'}`} onClick={() => (open ? doClockOut(emp, open) : onClockIn())}>
+          <button className={`btn ${open ? 'btn-ink' : 'btn-primary'}`} onClick={() => (open ? doClockOut([emp]) : onClockIn())}>
             {open ? t('clock.out') : t('clock.in')}
             {guide === 'clock' && emp === others[0] && <PencilRing />}
           </button>
@@ -123,7 +114,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
             <button className="btn btn-secondary btn-small" onClick={() => { doResume(emp, last); setChoosing(null) }}>
               {t('clock.resume', { time: f.time(last.start!) })}
             </button>
-            <button className="btn btn-primary btn-small" onClick={() => { doClockIn(emp); setChoosing(null) }}>
+            <button className="btn btn-primary btn-small" onClick={() => { doClockIn([emp]); setChoosing(null) }}>
               {t('clock.newShift')}
             </button>
           </div>
@@ -170,7 +161,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
                 {liveCount >= 2 && !q.trim() && (
                   <div className="when-not">
                     <span className="spacer" />
-                    <button className="btn btn-secondary btn-small" onClick={clockEveryoneOut}>{t('today.clockOutAll')}</button>
+                    <button className="btn btn-secondary btn-small" onClick={() => doClockOut(everyone.filter((e) => openEntry(entries, e.id)))}>{t('today.clockOutAll')}</button>
                   </div>
                 )}
               </div>
@@ -199,10 +190,11 @@ export function Today({ goSettings }: { goSettings: () => void }) {
       <div className={`pick-bar${picked ? ' is-on' : ''}`}>
         {picked && <>
           {pickedIn.length + pickedOut.length === 0 && <span className="muted">{t('today.pickHint')}</span>}
-          {pickedIn.length > 0 && <button className="btn btn-primary" onClick={clockInPicked}>{t('clock.inN', { n: pickedIn.length })}</button>}
-          {pickedOut.length > 0 && <button className="btn btn-ink" onClick={clockOutPicked}>{t('clock.outN', { n: pickedOut.length })}</button>}
+          {pickedIn.length > 0 && <button className="btn btn-primary" onClick={() => { doClockIn(pickedIn); setPicked(null) }}>{t('clock.inN', { n: pickedIn.length })}</button>}
+          {pickedOut.length > 0 && <button className="btn btn-ink" onClick={() => { doClockOut(pickedOut); setPicked(null) }}>{t('clock.outN', { n: pickedOut.length })}</button>}
         </>}
       </div>
+      <ForgottenSheet entry={forgotten[0]} onDone={() => setForgotten((list) => list.slice(1))} onClose={() => setForgotten([])} />
       <EmployeeForm open={adding} onClose={() => setAdding(false)} />
     </>
   )

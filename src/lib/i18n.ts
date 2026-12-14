@@ -1,5 +1,6 @@
 import { useStore } from './store'
 import { parseDate } from './dates'
+import { perKey, type PayBasis } from './pay'
 import { type Entry, type Lang, type Settings } from './types'
 
 const en = {
@@ -65,6 +66,8 @@ const en = {
   'clock.today': '{h} today',
   'clock.resume': 'Resume {time} shift',
   'clock.newShift': 'New shift',
+  'clock.whenOut': 'When did {name} finish?',
+  'clock.whenOutHint': 'The shift from {date} at {time} is still open. Enter when it ended, or delete it.',
 
   'cal.all': 'All employees',
   'cal.allPaid': 'Everyone paid',
@@ -122,6 +125,7 @@ const en = {
   'emp.rateHint': 'Leave empty to use the default rate ({rate}).',
   'emp.rateHintUnset': 'No default rate is set yet. Set one in Settings, or enter a rate here.',
   'emp.dayRate': 'Own day wage',
+  'emp.rateFrom': 'A new amount counts from today.',
   'emp.dayRateHint': 'Leave empty to use the default day wage ({rate}).',
   'emp.dayRateHintUnset': 'No default day wage is set yet. Set one in Settings, or enter one here.',
   'emp.ownRate': 'own rate',
@@ -215,6 +219,7 @@ const en = {
   'set.rate': 'Hourly rate',
   'set.otMult': 'Overtime multiplier',
   'set.otHint': 'One overtime hour pays {amount}.',
+  'set.payFrom': 'Changes to pay count from today. Earlier days keep the pay they had.',
   'set.payBy': 'Pay by',
   'set.byHour': 'Hour',
   'set.byDay': 'Day',
@@ -263,6 +268,7 @@ const en = {
   'data.save': 'Save backup',
   'data.restore': 'Restore backup',
   'data.autoTitle': 'Automatic backups on this phone',
+  'data.autoFailed': "Couldn't read the automatic backups on this phone.",
   'data.autoHint': 'A copy is kept about once a day, the newest five.',
   'data.chooseFile': 'Choose a backup file',
   'data.fromFile': 'From a file you saved.',
@@ -450,6 +456,8 @@ const ar: Record<Key, string> = {
   'clock.today': '{h} اليوم',
   'clock.resume': 'استئناف دوام {time}',
   'clock.newShift': 'دوام جديد',
+  'clock.whenOut': 'متى أنهى {name} الدوام؟',
+  'clock.whenOutHint': 'دوام {date} الذي بدأ الساعة {time} لا يزال مفتوحًا. أدخل وقت انتهائه، أو احذفه.',
 
   'cal.all': 'كل الموظفين',
   'cal.allPaid': 'دُفع للجميع',
@@ -507,6 +515,7 @@ const ar: Record<Key, string> = {
   'emp.rateHint': 'اتركه فارغًا لاستخدام الأجر الافتراضي ({rate}).',
   'emp.rateHintUnset': 'لم يُحدَّد أجر افتراضي بعد. حدّده في الإعدادات، أو أدخل أجرًا هنا.',
   'emp.dayRate': 'أجر يوم خاص',
+  'emp.rateFrom': 'يسري المبلغ الجديد من اليوم.',
   'emp.dayRateHint': 'اتركه فارغًا لاستخدام أجر اليوم الافتراضي ({rate}).',
   'emp.dayRateHintUnset': 'لم يُحدَّد أجر يوم افتراضي بعد. حدّده في الإعدادات، أو أدخله هنا.',
   'emp.ownRate': 'أجر خاص',
@@ -600,6 +609,7 @@ const ar: Record<Key, string> = {
   'set.rate': 'أجر الساعة',
   'set.otMult': 'مضاعف الساعة الإضافية',
   'set.otHint': 'الساعة الإضافية الواحدة تساوي {amount}.',
+  'set.payFrom': 'تسري تغييرات الأجر من اليوم. الأيام السابقة تبقى على أجرها.',
   'set.payBy': 'الدفع',
   'set.byHour': 'بالساعة',
   'set.byDay': 'باليوم',
@@ -648,6 +658,7 @@ const ar: Record<Key, string> = {
   'data.save': 'حفظ نسخة احتياطية',
   'data.restore': 'استعادة نسخة احتياطية',
   'data.autoTitle': 'نسخ تلقائية على هذا الهاتف',
+  'data.autoFailed': 'تعذّرت قراءة النسخ التلقائية على هذا الهاتف.',
   'data.autoHint': 'تُحفظ نسخة كل يوم تقريبًا، ويُحتفظ بأحدث خمس نسخ.',
   'data.chooseFile': 'اختيار ملف نسخة احتياطية',
   'data.fromFile': 'من ملف حفظته.',
@@ -812,10 +823,13 @@ export function formatters(s: Settings) {
     const [a, b] = [parts(from, true), parts(to, true)]
     return a.half === b.half ? `${a.clock}–${b.clock}${mark(b.half)}` : `${a.clock}${mark(a.half)}–${b.clock}${mark(b.half)}`
   }
+  const money = (n: number) => cur.format(n)
   return {
     t,
     locale,
-    money: (n: number) => cur.format(n),
+    money,
+    /** what pay went by, "10/hour", or each amount in order when it changed */
+    rates: (by: PayBasis[]) => [...new Set(by.map((b) => t(perKey(b.rules), { rate: money(b.rate) })))].join(s.lang === 'ar' ? '، ' : ', '),
     time,
     range,
     /** the direction times and ranges read in */

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { ClockCounterClockwiseIcon, PlusIcon } from '@phosphor-icons/react'
 import { useFmt } from '../lib/i18n'
-import { entryMinutes, LONG_SHIFT, minutesBetween } from '../lib/pay'
+import { entryMinutes, isOpen, LONG_SHIFT, minutesBetween, summarize } from '../lib/pay'
 import { addHours, isoDate, nowHM } from '../lib/dates'
-import { deleteEntry, openEntry, parseNum, restoreEntries, saveEntry, useStore } from '../lib/store'
+import { deleteEntry, openEntry, parseNum, saveEntries, useStore } from '../lib/store'
 import { matchesSearch, sortByName } from '../lib/names'
 import { type Employee, type Entry } from '../lib/types'
 import { Field, SearchField, Segmented } from '../components/ui'
@@ -40,6 +40,24 @@ export function AddEntrySheet({ empId, open, onClose }: { empId: string; open: b
   )
 }
 
+/** Clocking out a shift open for over a day: only the person at the phone can say when it ended. */
+export function ForgottenSheet({ entry, onDone, onClose }: { entry?: Entry; onDone: () => void; onClose: () => void }) {
+  const { employees } = useStore()
+  const f = useFmt()
+  const { t } = f
+  const name = employees.find((e) => e.id === entry?.empId)?.name ?? ''
+  return (
+    <Sheet open={!!entry} onClose={onClose} title={t('clock.whenOut', { name })}>
+      {entry && (
+        <div className="stack" key={entry.id}>
+          <p className="muted">{t('clock.whenOutHint', { date: f.day(entry.date), time: f.time(entry.start!) })}</p>
+          <EntryForm entry={entry} date={entry.date} empId={entry.empId} titled onDone={onDone} onCancel={onClose} />
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
 function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSaved?: () => void }) {
   const { employees, entries, settings } = useStore()
   const f = useFmt()
@@ -59,38 +77,33 @@ function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSav
     )
   }
 
-  const dayEntries = entries.filter((e) => e.date === date && (!empId || e.empId === empId))
   // one entry per employee per day from here: only people without an entry can be added
   const isFuture = date > isoDate(new Date()) // time can't be logged before the day comes
   const canAdd = !isFuture && employees.some((e) => (!empId || e.id === empId) && !entries.some((x) => x.empId === e.id && x.date === date))
   const groups = sortByName(employees, f.locale)
-    .map((emp) => ({ emp, list: dayEntries.filter((e) => e.empId === emp.id).sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')) }))
-    .filter((g) => g.list.length)
+    .filter((emp) => !empId || emp.id === empId)
+    .flatMap((emp) => summarize(emp, entries, settings, date, date).days.map((day) => ({ emp, day })))
 
   return (
     <div className="stack">
       {isFuture && <p className="notice-plain">{t('day.future')}</p>}
       {groups.length === 0 && !isFuture && <p className="muted">{t('day.empty')}</p>}
-      {groups.map(({ emp, list }) => {
-        const total = list.reduce((n, e) => n + entryMinutes(e), 0)
-        const ot = total - Math.min(total, settings.dayHours * 60)
-        return (
-          <section key={emp.id} className="day-group">
-            <div className="day-group-head">
-              <span dir="auto">{emp.name}</span>
-              <span className="num">{f.hm(total)}{ot > 0 && <span className="ot">+{f.hm(ot)}</span>}</span>
-            </div>
-            {list.map((e) => (
-              <button key={e.id} className="entry-row" onClick={() => setEditing(e)}>
-                <bdi className="num" dir={f.dir}>{e.hours != null ? f.hm(entryMinutes(e)) : e.end ? f.range(e.start!, e.end) : f.time(e.start!)}</bdi>
-                {e.start && !e.end && e.hours == null
-                  ? <span className="live">{t('entry.open')}</span>
-                  : list.length > 1 && <span className="num muted">{f.hm(entryMinutes(e))}</span>}
-              </button>
-            ))}
-          </section>
-        )
-      })}
+      {groups.map(({ emp, day }) => (
+        <section key={emp.id} className="day-group">
+          <div className="day-group-head">
+            <span dir="auto">{emp.name}</span>
+            <span className="num">{f.hm(day.minutes)}{day.overtime > 0 && <span className="ot">+{f.hm(day.overtime)}</span>}</span>
+          </div>
+          {day.entries.map((e) => (
+            <button key={e.id} className="entry-row" onClick={() => setEditing(e)}>
+              <bdi className="num" dir={f.dir}>{e.hours != null ? f.hm(entryMinutes(e)) : e.end ? f.range(e.start!, e.end) : f.time(e.start!)}</bdi>
+              {isOpen(e)
+                ? <span className="live">{t('entry.open')}</span>
+                : day.entries.length > 1 && <span className="num muted">{f.hm(entryMinutes(e))}</span>}
+            </button>
+          ))}
+        </section>
+      ))}
       {canAdd && (
         <button className="btn btn-secondary" onClick={() => setEditing('new')}><PlusIcon size={18} />{t('day.add')}</button>
       )}
@@ -136,9 +149,10 @@ function Group({ label, error, hint, children }: { label: string; error?: string
 /**
  * A new entry, or an edit of one. A new entry from a day can go to several people at once (ticked
  * in a list), and one from a person's page (`pickDate`) on several days at once, all with the same
- * times. "Same as last time" fills in the chosen people's latest finished entry.
+ * times. "Same as last time" fills in the chosen people's latest finished entry. `titled` when the
+ * sheet around it already says what it is for.
  */
-function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }: { entry?: Entry; date: string; empId?: string; pickDate?: boolean; onDone: () => void; onCancel: () => void }) {
+function EntryForm({ entry, date: firstDate, empId, pickDate, titled = pickDate, onDone, onCancel }: { entry?: Entry; date: string; empId?: string; pickDate?: boolean; titled?: boolean; onDone: () => void; onCancel: () => void }) {
   const { employees, entries, settings } = useStore()
   const f = useFmt()
   const { t, locale } = f
@@ -205,14 +219,13 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
       if (!(h > 0 && h <= 24)) return setError(t('entry.invalid'))
       times = { hours: h }
     }
-    for (const date of dates) for (const id of emps) saveEntry({ id: entry?.id, empId: id, date, ...times })
+    saveEntries(dates.flatMap((date) => emps.map((id) => ({ id: entry?.id, empId: id, date, ...times }))))
     onDone()
   }
 
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); save() }}>
-      {/* the add sheet already says what this is in its title */}
-      {!pickDate && <h3 className="form-title">{entry ? t('entry.edit') : t('entry.new')}</h3>}
+      {!titled && <h3 className="form-title">{entry ? t('entry.edit') : t('entry.new')}</h3>}
       {pickDate && (
         <Group label={t('pick.days')} error={pickError} hint={dates.length > 1 ? t('pick.daysCount', { n: dates.length }) : undefined}>
           <DaysPicker value={dates} onChange={(d) => { setDates(d); clearErrors() }} blocked={logged} max={today} />
@@ -251,8 +264,7 @@ function EntryForm({ entry, date: firstDate, empId, pickDate, onDone, onCancel }
       <div className="actions">
         {entry && (
           <button type="button" className="btn btn-danger" onClick={() => {
-            const paidMarks = deleteEntry(entry.id)
-            showToast(t('toast.entryDeleted'), () => restoreEntries([entry], paidMarks))
+            showToast(t('toast.entryDeleted'), deleteEntry(entry.id))
             onDone()
           }}>{t('common.delete')}</button>
         )}

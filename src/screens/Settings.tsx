@@ -105,6 +105,7 @@ export function Settings() {
 
       <section className="group">
         <h2 className="group-title">{t('set.pay')}</h2>
+        <p className="field-hint">{t('set.payFrom')}</p>
         <Field label={t('set.payBy')}>
           <Segmented<PayBy> value={settings.payBy} onChange={(payBy) => saveSettings({ payBy })} options={[['hour', t('set.byHour')], ['day', t('set.byDay')]]} />
         </Field>
@@ -243,7 +244,7 @@ function BackupSection() {
   const { t } = f
   const [error, setError] = useState('')
   const [restoring, setRestoring] = useState(false)
-  const [newest] = useAutoBackups()
+  const { autos: [newest], failed } = useAutoBackups()
 
   const save = async () => {
     setError('')
@@ -266,7 +267,7 @@ function BackupSection() {
       <button className="link-row" onClick={() => setRestoring(true)}>
         <span>
           <span className="field-label">{t('data.restore')}</span>
-          <span className="field-hint">{newest ? t('data.fromAuto', { at: backupTime(f, newest) }) : t('data.fromFile')}</span>
+          <span className={failed ? 'field-error' : 'field-hint'}>{failed ? t('data.autoFailed') : newest ? t('data.fromAuto', { at: backupTime(f, newest) }) : t('data.fromFile')}</span>
         </span>
         <CaretRightIcon size={18} className="flip" aria-hidden />
       </button>

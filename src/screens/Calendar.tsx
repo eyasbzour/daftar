@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react'
 import { useFmt } from '../lib/i18n'
-import { entryMinutes, summarize } from '../lib/pay'
+import { summarize } from '../lib/pay'
 import { isoDate } from '../lib/dates'
 import { setGuide, useGuide } from '../lib/guide'
 import { useStore } from '../lib/store'
@@ -53,27 +53,16 @@ export function Calendar() {
   const daysInMonth = new Date(y, m + 1, 0).getDate()
   const lead = (month.getDay() - settings.weekStart + 7) % 7
   const today = isoDate(new Date())
-  const cap = settings.dayHours * 60
-
-  // minutes per (employee, day) so overtime is judged per person, not per day total
-  const perEmpDay = new Map<string, number>()
-  for (const e of entries) {
-    if (e.date < from || e.date > to || (filter && e.empId !== filter)) continue
-    const k = `${e.empId}|${e.date}`
-    perEmpDay.set(k, (perEmpDay.get(k) ?? 0) + entryMinutes(e))
-  }
-  // a day counts as paid once everyone who worked it is marked paid for it
-  const paidDays = new Set(paid.map((p) => `${p.empId}|${p.date}`))
-  const byDay = new Map<string, { minutes: number; ot: boolean; paid: boolean }>()
-  for (const [k, mins] of perEmpDay) {
-    const d = k.split('|')[1]
-    const cur = byDay.get(d) ?? { minutes: 0, ot: false, paid: true }
-    byDay.set(d, { minutes: cur.minutes + mins, ot: cur.ot || mins > cap, paid: cur.paid && paidDays.has(k) })
-  }
-  const shown = [...byDay.values()]
 
   const scope = filter ? employees.filter((e) => e.id === filter) : employees
   const totals = scope.map((e) => summarize(e, entries, settings, from, to, paid))
+  // a day counts as paid once nobody who worked it is owed anything for it
+  const byDay = new Map<string, { minutes: number; ot: boolean; paid: boolean }>()
+  for (const d of totals.flatMap((r) => r.days)) {
+    const cur = byDay.get(d.date) ?? { minutes: 0, ot: false, paid: true }
+    byDay.set(d.date, { minutes: cur.minutes + d.minutes, ot: cur.ot || d.overtime > 0, paid: cur.paid && d.paid && d.owed <= 0 })
+  }
+  const shown = [...byDay.values()]
   // days already marked as paid come off what is still owed here too
   const sum = (k: 'minutes' | 'overtime' | 'pay' | 'paid' | 'remaining') => totals.reduce((n, r) => n + r[k], 0)
 

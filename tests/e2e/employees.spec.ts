@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { daysAgoIso, employee, entry, isoOf, makeState } from '../helpers/state.ts'
-import { fieldByLabel, gotoTab, listRow, openDialog, seedState, toast } from './helpers/seed.ts'
+import { daysAgoIso, employee, entry, isoOf, makeState, payment } from '../helpers/state.ts'
+import { dayRowLabel, fieldByLabel, gotoTab, listRow, openDialog, seedState, storedState, toast } from './helpers/seed.ts'
 
 const names = (page: import('@playwright/test').Page) => page.locator('button.emp-row .emp-name')
 const search = (page: import('@playwright/test').Page) => page.getByPlaceholder('Search employees')
@@ -111,4 +111,74 @@ test('deleting an employee offers Undo, which restores them', async ({ page }) =
   // Click Undo before polling the list: the toast only lives 6s.
   await toast(page).getByRole('button', { name: 'Undo' }).click()
   await expect(names(page)).toHaveText(['Huda', 'Rami'])
+})
+
+test('Pay, Unpay and Delete work on everyone ticked, each with one Undo', async ({ page }) => {
+  const day = daysAgoIso(0)
+  await seedState(page, makeState({
+    settings: { rate: 20 },
+    employees: [employee({ id: 'e1', name: 'Amal' }), employee({ id: 'e2', name: 'Rami' }), employee({ id: 'e3', name: 'Zaid' })],
+    entries: [
+      entry({ empId: 'e1', date: '2026-01-05', hours: 5 }), entry({ empId: 'e1', date: day, hours: 5 }),
+      entry({ empId: 'e2', date: day, hours: 2 }), entry({ empId: 'e3', date: day, hours: 8 }),
+    ],
+    paid: [payment({ empId: 'e2', date: day, amount: 100 })], // 60 more than Rami's hours come to
+  }))
+  await page.goto('/')
+  await gotoTab(page, 'Employees')
+  const tickAll = async () => {
+    await page.getByRole('button', { name: 'Select' }).click()
+    await page.getByRole('checkbox', { name: 'All', exact: true }).check()
+  }
+  const sheet = openDialog(page)
+  const undo = () => toast(page).getByRole('button', { name: 'Undo' }).click()
+  const marks = async () => (await storedState(page)).paid.map((p) => [p.empId, p.amount]).sort()
+
+  await tickAll()
+  await page.getByRole('button', { name: 'Pay', exact: true }).click()
+  await expect(sheet).toContainText('360') // Amal's two days and Zaid's; nothing is asked of Rami
+  await sheet.getByRole('button', { name: 'Pay', exact: true }).click()
+  await expect.poll(marks).toEqual([['e1', 100], ['e1', 100], ['e2', 100], ['e3', 160]])
+  await undo()
+  await expect.poll(marks).toEqual([['e2', 100]])
+
+  await tickAll()
+  await page.getByRole('button', { name: 'Unpay' }).click()
+  await sheet.getByRole('button', { name: 'Unpay' }).click()
+  await expect.poll(marks).toEqual([])
+  await undo()
+  await expect.poll(marks).toEqual([['e2', 100]])
+
+  await tickAll()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await sheet.getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('3 deleted')).toBeVisible()
+  expect((await storedState(page)).entries).toHaveLength(0)
+  await undo()
+  await expect(names(page)).toHaveText(['Amal', 'Rami', 'Zaid'])
+  const back = await storedState(page)
+  expect([back.entries.length, back.paid.length, back.deleted.length]).toEqual([4, 1, 0])
+})
+
+test('a raise in Settings leaves the days before today at the pay they had', async ({ page }) => {
+  const now = new Date()
+  const before = isoOf(new Date(now.getFullYear(), now.getMonth() - 1, 15))
+  await seedState(page, makeState({
+    settings: { rate: 20 },
+    employees: [employee({ id: 'e1', name: 'Rami' })],
+    entries: [entry({ empId: 'e1', date: before, hours: 5 }), entry({ empId: 'e1', date: daysAgoIso(0), hours: 5 })],
+    paid: [payment({ empId: 'e1', date: before, amount: 100 })],
+  }))
+  await page.goto('/')
+  await gotoTab(page, 'Settings')
+  await fieldByLabel(page, 'Hourly rate').getByRole('textbox').fill('30')
+  await gotoTab(page, 'Employees')
+  await page.getByRole('button', { name: /Rami/ }).click()
+  const remaining = page.locator('.ledger-pay dd')
+  await page.getByRole('radio', { name: 'Today', exact: true }).click()
+  await expect(remaining).toContainText('150')
+  await page.getByRole('radio', { name: 'Last month' }).click()
+  await expect(listRow(page, dayRowLabel(before))).toContainText('5h')
+  await expect(remaining).toHaveText(/^\D*0(\.00)?\D*$/)
+  await expect(page.locator('.paid-changed')).toHaveCount(0)
 })

@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
 import { shareFile } from './files'
 import { formatters, type Fmt } from './i18n'
-import { perKey, summarize, type DayRow } from './pay'
+import { summarize, type DayRow, type PayBasis } from './pay'
 import { drawPages, pagesToPdf, type Section } from './pdf'
 import type { Employee, State } from './types'
 
@@ -29,9 +29,12 @@ const timesOf = (d: DayRow, f: Fmt) =>
 
 /** A day's paid state in words: paid, not paid, or paid at an amount its pay has since moved from. */
 function paidLabel(d: DayRow, f: Fmt) {
-  if (d.changed) return f.t(d.pay > d.paidAmount ? 'pay.changedOwed' : 'pay.changedOver', { was: f.money(d.paidAmount), amount: f.money(Math.abs(d.pay - d.paidAmount)) })
+  if (d.changed) return f.t(d.owed > 0 ? 'pay.changedOwed' : 'pay.changedOver', { was: f.money(d.paidAmount), amount: f.money(Math.abs(d.owed)) })
   return d.paid ? f.t('sum.paid') : f.t('pay.unpaid')
 }
+
+/** A rate column's cell: a number, or in words when there is more than one, or the pay type was another then. */
+const rateCell = (by: PayBasis[], s: State['settings'], f: Fmt) => (by.length === 1 && by[0].rules.payBy === s.payBy ? by[0].rate : f.rates(by))
 
 /** One row per employee per day: the plain table any spreadsheet app reads. UTF-8 with a BOM so Excel shows Arabic. */
 export async function exportCsv(emps: Employee[], state: State, p: Period) {
@@ -46,7 +49,7 @@ export async function exportCsv(emps: Employee[], state: State, p: Period) {
   const rows: (string | number)[][] = [[t('x.employee'), t('x.date'), t('x.times'), t('sum.hours'), t('sum.regular'), t('sum.overtime'), t(s.payBy === 'day' ? 'sum.dayRate' : 'sum.rate'), `${t('sum.pay')} (${s.currency})`, t('sum.paid')]]
   for (const e of emps) {
     const r = summarize(e, state.entries, s, p.from, p.to, state.paid)
-    for (const d of r.days) rows.push([e.name, d.date, timesOf(d, f), h(d.minutes), h(d.regular), h(d.overtime), r.rate, d.pay, paidLabel(d, f)])
+    for (const d of r.days) rows.push([e.name, d.date, timesOf(d, f), h(d.minutes), h(d.regular), h(d.overtime), rateCell([d.by], s, f), d.pay, paidLabel(d, f)])
   }
   const csv = '\uFEFF' + rows.map((r) => r.map(quote).join(',')).join('\r\n') + '\r\n'
   const bytes = new TextEncoder().encode(csv)
@@ -91,7 +94,7 @@ export async function exportPdf(emps: Employee[], state: State, p: Period) {
     if (!r.days.length && emps.length > 1) continue // nobody needs an empty table per person
     sections.push({
       title: e.name,
-      subtitle: `${t(perKey(s), { rate: f.money(r.rate) })}${e.phone ? `   ${e.phone}` : ''}`,
+      subtitle: `${f.rates(r.by)}${e.phone ? `   ${e.phone}` : ''}`,
       table: {
         columns: [
           { label: t('x.date'), width: 0.18, align: 'start' },
@@ -134,7 +137,7 @@ export async function exportExcel(emps: Employee[], state: State, p: Period) {
     periodRow,
     [],
     [t('x.employee'), t('sum.days'), t('sum.hours'), t('sum.regular'), t('sum.overtime'), ...(s.payBy === 'day' ? [t('sum.dayRate'), t('sum.extraRate')] : [t('sum.rate'), t('sum.otRate')]), `${t('sum.pay')} (${s.currency})`, `${t('sum.paid')} (${s.currency})`, `${t('sum.remaining')} (${s.currency})`],
-    ...sums.map(({ e, r }) => [e.name, r.days.length, h(r.minutes), h(r.regular), h(r.overtime), r.rate, r.extra, r.pay, r.paid, r.remaining]),
+    ...sums.map(({ e, r }) => [e.name, r.days.length, h(r.minutes), h(r.regular), h(r.overtime), rateCell(r.by, s, f), r.by.length === 1 ? r.by[0].extra : r.by.map((b) => f.money(b.extra)).join(f.listSep), r.pay, r.paid, r.remaining]),
     [t('sum.total'), '', h(sums.reduce((n, x) => n + x.r.minutes, 0)), h(sums.reduce((n, x) => n + x.r.regular, 0)), h(sums.reduce((n, x) => n + x.r.overtime, 0)), '', '', Math.round(sums.reduce((n, x) => n + x.r.pay, 0) * 100) / 100, Math.round(sums.reduce((n, x) => n + x.r.paid, 0) * 100) / 100, Math.round(sums.reduce((n, x) => n + x.r.remaining, 0) * 100) / 100],
   ]
   const ws = XLSX.utils.aoa_to_sheet(summary)

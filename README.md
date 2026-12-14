@@ -99,6 +99,8 @@ Pay is worked out one day at a time. Hours up to the length of the working day a
 
 Pay can also go by the day. A full working day earns the day wage, and each hour past it earns a fixed amount set as the extra hour pay. Settings decides what a shorter day earns: its share of the day wage (half the hours, half the wage) or all of it. Part of an extra hour works the same way: it earns its share of the extra hour pay, or the whole amount once the hour has started. An employee's own day wage, when set, replaces the default.
 
+A change to a rate, to the length of the working day or to any other pay setting counts from the day you make it. Days before that keep the pay they had, whether or not you have paid them.
+
 Marking a day paid records that day's pay at that moment. If hours on a paid day are added or edited later, the day is flagged as changed and the difference counts as still owed until you mark it paid again. A day with a shift still on the clock can't be marked paid, because its pay is still growing. Deleting all of a day's time also clears its paid mark.
 
 ## Building it
