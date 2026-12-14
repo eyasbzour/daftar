@@ -40,3 +40,8 @@ export function checkEntry(draft: Draft, entries: Entry[], editing?: Entry, now 
   const time = hours !== undefined ? { hours } : { start, end: end || undefined }
   return dates.flatMap((date) => empIds.map((empId) => ({ empId, date, ...time })))
 }
+
+/** The latest finished entry any of these people have: by its day, then by when it was last changed. */
+export const latestEntry = (entries: Entry[], empIds: string[]) => entries
+  .filter((e) => empIds.includes(e.empId) && (e.hours != null || e.end))
+  .reduce<Entry | undefined>((a, e) => (!a || e.date > a.date || (e.date === a.date && (e.updatedAt ?? '') > (a.updatedAt ?? '')) ? e : a), undefined)

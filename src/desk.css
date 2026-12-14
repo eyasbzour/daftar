@@ -11,63 +11,63 @@
 
 /* ---------- menu ---------- */
 [data-desk] .tabs {
-  grid-area: menu; grid-template-columns: none; align-content: start; gap: 4px;
-  padding: 28px 12px calc(var(--safe-bottom) + 12px);
+  grid-area: menu; grid-template-columns: none; align-content: start; gap: var(--sp-2xs);
+  padding: 28px var(--sp-l) calc(var(--safe-bottom) + var(--sp-l));
   border-top: 0; border-inline-end: 1px solid var(--line);
 }
-[data-desk] .tabs .wordmark { width: 84px; margin: 0 12px 24px; }
+[data-desk] .tabs .wordmark { width: 84px; margin: 0 var(--sp-l) var(--sp-4xl); }
 [data-desk] .tab {
-  position: relative; display: flex; align-items: center; gap: 12px;
-  min-height: 44px; padding: 0 12px; border-radius: var(--r); font-size: 15px; text-align: start;
+  position: relative; display: flex; align-items: center; gap: var(--sp-l);
+  min-height: 44px; padding: 0 var(--sp-l); border-radius: var(--r); font-size: var(--fs-l); text-align: start;
 }
 [data-desk] .tab[aria-current="page"] { background: var(--accent-soft); }
 
 /* ---------- two panes, each scrolling by itself ---------- */
 [data-desk] .screen:has(> .panes) { padding: 0; gap: 0; overflow: hidden; }
 [data-desk] .screen:has(> .panes)::after { display: none; }
-[data-desk] .screen:has(> .panes) > :not(.panes) { margin: 16px 24px; }
+[data-desk] .screen:has(> .panes) > :not(.panes) { margin: var(--sp-2xl) var(--sp-4xl); }
 [data-desk] .screen > .panes { flex: 1; min-height: 0; margin-top: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
-[data-desk] .panes > .screen { grid-area: auto; scrollbar-gutter: stable; min-width: 0; padding-inline: 24px; }
+[data-desk] .panes > .screen { grid-area: auto; scrollbar-gutter: stable; min-width: 0; padding-inline: var(--sp-4xl); }
 [data-desk] .panes > .screen + .screen { border-inline-start: 1px solid var(--line); }
-[data-desk] .panes .pick-bar { margin-inline: -24px; padding-inline: 24px; }
+[data-desk] .panes .pick-bar { margin-inline: calc(-1 * var(--sp-4xl)); padding-inline: var(--sp-4xl); }
 [data-desk] .panes-people { grid-template-columns: minmax(380px, 2fr) minmax(0, 3fr); }
 [data-desk] .panes-month { grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 400px); }
 
 /* ---------- today ---------- */
 [data-desk] .app > .screen > .pick-bar .btn { flex: none; min-width: 160px; }
 [data-desk] .app > .screen > .pick-bar .muted { text-align: end; }
-[data-desk] .today-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
-[data-desk] .group-none { padding: 24px 16px; border: 1px dashed var(--line); border-radius: var(--r); text-align: center; color: var(--muted); font-size: 14px; }
+[data-desk] .today-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4xl); align-items: start; }
+[data-desk] .group-none { padding: var(--sp-4xl) var(--sp-2xl); border: 1px dashed var(--line); border-radius: var(--r); text-align: center; color: var(--muted); font-size: var(--fs-m); }
 
 /* ---------- employees ---------- */
 [data-desk] .emp-row[aria-current] { background: var(--accent-soft); }
-@media (min-width: 1260px) { /* room for the four figures in one line */
+@media (min-width: 1340px) { /* room for the four figures in one line */
   [data-desk] .panes-people .ledger-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   [data-desk] .panes-people .ledger-4 > div:nth-child(n + 3) { border-top: 0; }
   [data-desk] .panes-people .ledger-4 > div:nth-child(3) { border-inline-start: 1px solid var(--line); }
 }
 
 /* ---------- calendar: the whole month fits the window ---------- */
-[data-desk] .panes-month .cal { flex: 1 0 auto; max-height: 760px; grid-template-rows: auto; grid-auto-rows: minmax(64px, 1fr); gap: 6px; }
-[data-desk] .panes-month .cal-day { aspect-ratio: auto; padding: 8px 0 10px; }
-[data-desk] .panes-month .cal-hours { font-size: 13px; }
+[data-desk] .panes-month .cal { flex: 1 0 auto; max-height: 760px; grid-template-rows: auto; grid-auto-rows: minmax(64px, 1fr); gap: var(--sp-xs); }
+[data-desk] .panes-month .cal-day { aspect-ratio: auto; padding: var(--sp-s) 0 var(--sp-m); }
+[data-desk] .panes-month .cal-hours { font-size: var(--fs-s); }
 [data-desk] .cal-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
-[data-desk] .day-panel { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
-[data-desk] .day-panel > h2 { font-size: 17px; font-weight: 700; }
+[data-desk] .day-panel { display: grid; gap: var(--sp-xl); padding-top: var(--sp-2xl); border-top: 1px solid var(--line); }
+[data-desk] .day-panel > h2 { font-size: var(--fs-2xl); font-weight: 700; }
 
 /* ---------- settings ---------- */
-[data-desk] .settings { display: block; columns: 2; column-gap: 24px; }
-[data-desk] .settings > .group { break-inside: avoid; margin-bottom: 24px; }
+[data-desk] .settings { display: block; columns: 2; column-gap: var(--sp-4xl); }
+[data-desk] .settings > .group { break-inside: avoid; margin-bottom: var(--sp-4xl); }
 
 /* ---------- a sheet is a window in the middle ---------- */
 [data-desk] .sheet { max-width: 480px; margin: auto; border-radius: var(--r-sheet); opacity: var(--fade, 1); }
 [data-desk] .sheet-handle { display: none; }
-[data-desk] .sheet-body { padding-inline: 24px; }
+[data-desk] .sheet-body { padding-inline: var(--sp-4xl); }
 
 /* ---------- a message floats over the screen ---------- */
-[data-desk] .toast-slot .toast-host { overflow: visible; justify-items: center; padding-bottom: 20px; }
+[data-desk] .toast-slot .toast-host { overflow: visible; justify-items: center; padding-bottom: var(--sp-3xl); }
 [data-desk] .toast-slot .toast {
-  min-width: 320px; max-width: 560px; min-height: 48px; padding-inline: 16px 8px; border-radius: var(--r);
+  min-width: 320px; max-width: 560px; min-height: 48px; padding-inline: var(--sp-2xl) var(--sp-s); border-radius: var(--r);
   box-shadow: var(--shadow-float); animation-name: toast-in;
 }
 
