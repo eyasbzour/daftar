@@ -10,10 +10,19 @@ There is no account and no server. Everything you enter stays on your device, in
 
 **[Download the Android app](https://github.com/eyasbzour/daftar/releases/latest)** (Android 8 or later), or [use it in a browser](https://eyasbzour.github.io/daftar/). On an iPhone, open the browser version in Safari and choose Share > Add to Home Screen.
 
-| Today | Calendar | Employees | One person |
-| --- | --- | --- | --- |
-| <img src="docs/screenshots/today-en.png" width="200" alt="Today"> | <img src="docs/screenshots/calendar-en.png" width="200" alt="Calendar"> | <img src="docs/screenshots/employees-en.png" width="200" alt="Employees"> | <img src="docs/screenshots/employee-en.png" width="200" alt="One person's month"> |
-| <img src="docs/screenshots/today-ar.png" width="200" alt="Today in Arabic"> | <img src="docs/screenshots/calendar-ar.png" width="200" alt="Calendar in Arabic"> | <img src="docs/screenshots/employees-ar.png" width="200" alt="Employees in Arabic"> | <img src="docs/screenshots/employee-ar.png" width="200" alt="One person's month in Arabic"> |
+<p align="center">
+  <img src="docs/screenshots/today-en.png" width="160" alt="Today: who is on shift">
+  <img src="docs/screenshots/calendar-en.png" width="160" alt="Calendar: hours worked each day">
+  <img src="docs/screenshots/employees-en.png" width="160" alt="Employees: hours and pay this month">
+  <img src="docs/screenshots/employee-en.png" width="160" alt="One person's month">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/today-ar.png" width="160" alt="Today: who is on shift, in Arabic">
+  <img src="docs/screenshots/calendar-ar.png" width="160" alt="Calendar: hours worked each day, in Arabic">
+  <img src="docs/screenshots/employees-ar.png" width="160" alt="Employees: hours and pay this month, in Arabic">
+  <img src="docs/screenshots/employee-ar.png" width="160" alt="One person's month, in Arabic">
+</p>
 
 ## Some of what it does
 
