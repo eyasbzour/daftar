@@ -72,7 +72,7 @@ apply from: 'capacitor.build.gradle'
 // Fail only when a release is actually being built, so debug builds work without the key.
 gradle.taskGraph.whenReady { graph ->
     if (!keystoreProps['storeFile'] && graph.allTasks.any { it.project == project && it.name.contains('Release') }) {
-        throw new GradleException("Release signing key not found at ${keystorePropsFile}. See README.")
+        throw new GradleException("Release signing key not found at ${keystorePropsFile}. See docs/building.md.")
     }
 }
 
