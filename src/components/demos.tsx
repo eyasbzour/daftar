@@ -29,7 +29,6 @@ export function WidgetDemo() {
             <b>{name}</b><span className="num">{time(since[i])}</span>
           </span>
         ))}
-        <em className="num">{t('widget.more', { n: names.length - 2 })}</em>
       </div>
       <HandPointingIcon className="demo-hand" size={34} weight="fill" />
     </div>

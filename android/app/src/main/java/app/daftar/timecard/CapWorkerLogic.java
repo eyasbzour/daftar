@@ -37,7 +37,6 @@ public final class CapWorkerLogic {
         public final String remindTitle;
         public final String subNone;
         public final String subMany;
-        public final String subMore;
         /** Half-day marks for 12-hour times; both empty on a 24-hour clock. */
         public final String am;
         public final String pm;
@@ -45,7 +44,7 @@ public final class CapWorkerLogic {
         public final List<EntryInput> entries;
 
         public SnapshotInput(double capHrs, String remindAt, String remindTitle, String subNone,
-                             String subMany, String subMore, String am, String pm,
+                             String subMany, String am, String pm,
                              Map<String, String> employeeNames,
                              List<EntryInput> entries) {
             this.capHrs = capHrs;
@@ -53,7 +52,6 @@ public final class CapWorkerLogic {
             this.remindTitle = remindTitle;
             this.subNone = subNone;
             this.subMany = subMany;
-            this.subMore = subMore;
             this.am = am;
             this.pm = pm;
             this.employeeNames = employeeNames;
@@ -154,7 +152,6 @@ public final class CapWorkerLogic {
             snap.optString("remindTitle", ""),
             snap.optString("subNone", ""),
             snap.optString("subMany", ""),
-            snap.optString("subMore", ""),
             snap.optString("am", ""),
             snap.optString("pm", ""),
             names,

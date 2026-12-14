@@ -59,6 +59,7 @@ dependencies {
     implementation "androidx.work:work-runtime:2.10.1"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.core:core-remoteviews:1.1.0" // the widget's scrolling list, also before Android 12
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     testImplementation "org.robolectric:robolectric:$robolectricVersion"

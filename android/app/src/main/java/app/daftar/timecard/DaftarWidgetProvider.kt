@@ -6,9 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.widget.RemoteViewsCompat
 import org.json.JSONObject
 import java.io.File
 
@@ -17,7 +19,7 @@ import java.io.File
  * files (widget-state.json, written by the app in lib/widget.ts on clock changes and by
  * the background worker (CapWorker) on its checks). The widget cannot read the notebook
  * itself; tapping it opens the app, where clocking happens. It is drawn as a page of the
- * ledger in the app's icon, and a taller widget has more lines.
+ * ledger in the app's icon, a taller widget has more lines, and names past the last line scroll.
  */
 class DaftarWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -41,14 +43,12 @@ class DaftarWidgetProvider : AppWidgetProvider() {
             // Localized patterns ({n} unsubstituted); empty = English fallback below (pre-localization snapshots).
             var subNone = ""
             var subMany = ""
-            var subMore = ""
             try {
                 val file = File(context.filesDir, CapWorkerLogic.FILE_WIDGET_STATE)
                 if (file.exists()) {
                     val snap = JSONObject(file.readText())
                     subNone = snap.optString("subNone", "")
                     subMany = snap.optString("subMany", "")
-                    subMore = snap.optString("subMore", "")
                     val arr = snap.optJSONArray("onClock")
                     if (arr != null) {
                         onClock = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
@@ -70,20 +70,31 @@ class DaftarWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_root, "setLayoutDirection", if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
 
             val fit = rowsThatFit(context, manager, id)
-            val shown = if (onClock.size > fit) onClock.take(fit - 1) else onClock
-            val lines = shown.toMutableList()
-            if (shown.size < onClock.size) {
-                lines += subMore.ifEmpty { "+{n} more" }.replace("{n}", (onClock.size - shown.size).toString()) to ""
-            }
-            while (lines.size <= fit) lines += "" to "" // one past the last, so the ruling runs off the page
-            views.removeAllViews(R.id.widget_rows)
-            for ((name, since) in lines) {
-                val row = RemoteViews(context.packageName, R.layout.widget_row)
-                row.setTextViewText(R.id.widget_row_name, name)
-                row.setTextViewText(R.id.widget_row_since, since)
-                views.addView(R.id.widget_rows, row)
+            val scrolls = onClock.size > fit
+            fun row(name: String, since: String) = RemoteViews(context.packageName, R.layout.widget_row).apply {
+                setTextViewText(R.id.widget_row_name, name)
+                setTextViewText(R.id.widget_row_since, since)
             }
             val open = Intent(context, MainActivity::class.java)
+            views.setViewVisibility(R.id.widget_rows, if (scrolls) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_list, if (scrolls) View.VISIBLE else View.GONE)
+            views.removeAllViews(R.id.widget_rows)
+            if (scrolls) {
+                val items = RemoteViewsCompat.RemoteCollectionItems.Builder().setViewTypeCount(1)
+                onClock.forEachIndexed { i, (name, since) ->
+                    items.addItem(i.toLong(), row(name, since).apply { setOnClickFillInIntent(R.id.widget_row, Intent()) })
+                }
+                RemoteViewsCompat.setRemoteAdapter(context, views, id, R.id.widget_list, items.build())
+                // a list takes the taps on its rows for itself, and opens the app through this template
+                val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+                views.setPendingIntentTemplate(
+                    R.id.widget_list,
+                    PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+                )
+            } else {
+                // blank lines to one past the last, so the ruling runs off the page
+                for (i in 0..fit) views.addView(R.id.widget_rows, onClock.getOrNull(i)?.let { row(it.first, it.second) } ?: row("", ""))
+            }
             val pi = PendingIntent.getActivity(
                 context, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

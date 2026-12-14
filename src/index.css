@@ -30,7 +30,7 @@
   font-size: 16px;
   line-height: 1.45;
   color: var(--text);
-  background: var(--bg);
+  background: var(--surface); /* a phone's browser paints the strip under the page with this: the tabs' colour */
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
@@ -63,7 +63,7 @@ a { color: var(--accent-text); }
 /* ---------- shell ---------- */
 /* 100vh first: WebViews before Chrome 108 do not know dvh, and the tab bar then slides under the
    phone's navigation bar. Newer WebViews take the dvh line, which follows the toolbar's height. */
-.app { --pick-bar: 73px; display: grid; grid-template-rows: 1fr auto; height: 100vh; height: 100dvh; padding-top: var(--safe-top); }
+.app { --pick-bar: 73px; background: var(--bg); display: grid; grid-template-rows: 1fr auto; height: 100vh; height: 100dvh; padding-top: var(--safe-top); }
 /* The status bar's height is kept on .app, outside the scrolling screen, so nothing scrolls behind
    the status bar. The screen has no top padding of its own: a sticky search at top 0 then sits
    right under the status bar in every WebView, whether or not it counts the scroller's padding. */
@@ -643,8 +643,6 @@ input[type="time"], input[type="date"] { font-variant-numeric: tabular-nums; }
 .demo-widget > span { position: relative; display: flex; justify-content: space-between; align-items: center; height: 28px; border-top: 1px solid #f3f9f424; font-size: 14px; animation: demo-rise 320ms var(--ease) var(--d) both; }
 /* the margin rule between the names and the times, as on the widget */
 .demo-widget > span > span { display: grid; align-items: center; width: 84px; height: 100%; padding-inline-start: 12px; border-inline-start: 1.5px solid #f0c27b; color: #bfe3cd; }
-.demo-widget em { position: absolute; inset-inline-start: 16px; top: 103px; font-style: normal; font-size: 12px; color: #bfe3cd; opacity: 0; animation: demo-more 1900ms linear both; }
-@keyframes demo-more { 0%, 35% { opacity: 0; } 45%, 90% { opacity: 1; } 100% { opacity: 0; } }
 .demo-hand { position: absolute; top: 186px; left: calc(50% - 14px); color: light-dark(oklch(0.24 0.012 150), #fff); filter: drop-shadow(0 2px 4px oklch(0 0 0 / 0.3)); opacity: 0; animation: demo-pull 1900ms linear 1150ms both; }
 @keyframes demo-pull {
   0% { opacity: 0; transform: translateY(-16px); }

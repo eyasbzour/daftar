@@ -17,7 +17,6 @@ export type NativeSnapshot = {
   // Widget patterns ({n} unsubstituted) the worker copies into widget-state.json; empty = provider English fallback.
   subNone: string
   subMany: string
-  subMore: string
   // The half-day marks for 12-hour times in widget-state.json; both empty on a 24-hour clock.
   am: string
   pm: string
@@ -34,7 +33,6 @@ export function nativeSnapshot(state: State, now = new Date()): NativeSnapshot {
     remindTitle: '', // filled by the caller, who knows the language
     subNone: '', // filled by the caller, who knows the language
     subMany: '',
-    subMore: '',
     am: '',
     pm: '',
     entries: state.entries.filter(isOpen).map((e) => ({ id: e.id, empId: e.empId, date: e.date, start: e.start, keepOpen: e.keepOpen })),
@@ -52,8 +50,8 @@ let lastKey = ''
  */
 export async function syncBackground(state: State, remindTitle: string, sub: WidgetSubStrings) {
   if (Capacitor.getPlatform() !== 'android') return
-  const snap = { ...nativeSnapshot(state), remindTitle, subNone: sub.none, subMany: sub.many, subMore: sub.more, am: sub.am, pm: sub.pm }
-  const key = JSON.stringify({ a: snap.autoOutHrs, r: snap.remindAt, t: snap.remindTitle, w: [snap.subNone, snap.subMany, snap.subMore, snap.am, snap.pm], e: snap.entries, p: snap.employees })
+  const snap = { ...nativeSnapshot(state), remindTitle, subNone: sub.none, subMany: sub.many, am: sub.am, pm: sub.pm }
+  const key = JSON.stringify({ a: snap.autoOutHrs, r: snap.remindAt, t: snap.remindTitle, w: [snap.subNone, snap.subMany, snap.am, snap.pm], e: snap.entries, p: snap.employees })
   if (key === lastKey) return
   lastKey = key
   try {

@@ -70,13 +70,20 @@ export function replaceState(next: Partial<State>): State {
   return before
 }
 
-/** Strict number parse that also accepts a decimal comma and Arabic or Persian digits. Empty or junk gives NaN. */
+/**
+ * Strict number parse that also takes Arabic or Persian digits. A comma separates thousands, never
+ * decimals: 1,250 is 1250, and 7,5 is refused rather than guessed at. Empty or junk gives NaN.
+ */
 export const parseNum = (s: string) => {
   const n = asciiDigits(s.trim())
-    .replace(/\u066C/g, '') // Arabic thousands mark
-    .replace(/[,\u066B\u060C]/, '.') // comma, Arabic decimal mark, Arabic comma
-  return n ? Number(n) : NaN
+    .replace(/[\u066C\u060C]/g, ',') // Arabic thousands mark, Arabic comma
+    .replace('\u066B', '.') // Arabic decimal mark
+  if (n.includes(',') && !/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(n)) return NaN
+  return n ? Number(n.replaceAll(',', '')) : NaN
 }
+
+/** A number as its box shows it, "1,250.5", which parseNum reads back. */
+export const numText = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 10 })
 
 /* ---------- actions ---------- */
 

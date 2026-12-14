@@ -90,8 +90,7 @@ public class CapWorker extends Worker {
             .put("updatedAt", Instant.now().toString())
             // Patterns ({n} unsubstituted); written even when empty, the provider falls back to English.
             .put("subNone", input.subNone)
-            .put("subMany", input.subMany)
-            .put("subMore", input.subMore);
+            .put("subMany", input.subMany);
         JSONArray onClock = new JSONArray();
         for (CapWorkerLogic.OnClock entry : computation.onClock) {
             onClock.put(new JSONObject().put("name", entry.name).put("since", entry.since));
