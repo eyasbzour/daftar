@@ -1,8 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
-import { NATIVE_STATE_FILE, PENDING_CLOSURES_FILE, readPrivateText } from './nativeFiles'
+import { NATIVE_STATE_FILE, PENDING_CLOSURES_FILE, readPrivateText, WIDGET_OUTS_FILE } from './nativeFiles'
 import { autoCloseEnd, isOpen } from './pay'
-import { closeEntries, getState } from './store'
+import { clockOutAll, closeEntries, getState } from './store'
 import type { WidgetSubStrings } from './widget'
 import type { Entry, State } from './types'
 
@@ -17,6 +17,8 @@ export type NativeSnapshot = {
   // Widget patterns ({n} unsubstituted) the worker copies into widget-state.json; empty = provider English fallback.
   subNone: string
   subMany: string
+  out: string
+  undo: string
   // The half-day marks for 12-hour times in widget-state.json; both empty on a 24-hour clock.
   am: string
   pm: string
@@ -33,6 +35,8 @@ export function nativeSnapshot(state: State, now = new Date()): NativeSnapshot {
     remindTitle: '', // filled by the caller, who knows the language
     subNone: '', // filled by the caller, who knows the language
     subMany: '',
+    out: '',
+    undo: '',
     am: '',
     pm: '',
     entries: state.entries.filter(isOpen).map((e) => ({ id: e.id, empId: e.empId, date: e.date, start: e.start, keepOpen: e.keepOpen })),
@@ -50,8 +54,8 @@ let lastKey = ''
  */
 export async function syncBackground(state: State, remindTitle: string, sub: WidgetSubStrings) {
   if (Capacitor.getPlatform() !== 'android') return
-  const snap = { ...nativeSnapshot(state), remindTitle, subNone: sub.none, subMany: sub.many, am: sub.am, pm: sub.pm }
-  const key = JSON.stringify({ a: snap.autoOutHrs, r: snap.remindAt, t: snap.remindTitle, w: [snap.subNone, snap.subMany, snap.am, snap.pm], e: snap.entries, p: snap.employees })
+  const snap = { ...nativeSnapshot(state), remindTitle, subNone: sub.none, subMany: sub.many, out: sub.out, undo: sub.undo, am: sub.am, pm: sub.pm }
+  const key = JSON.stringify({ a: snap.autoOutHrs, r: snap.remindAt, t: snap.remindTitle, w: [snap.subNone, snap.subMany, snap.out, snap.undo, snap.am, snap.pm], e: snap.entries, p: snap.employees })
   if (key === lastKey) return
   lastKey = key
   try {
@@ -59,6 +63,24 @@ export async function syncBackground(state: State, remindTitle: string, sub: Wid
   } catch { /* the worker reads the previous snapshot; the next change rewrites it */ }
   try { await DaftarBackground.configure() }
   catch { /* no worker on this build: the on-open checks still apply */ }
+}
+
+/**
+ * Writes down the shifts clocked out on the widget, each at the moment Out was tapped, and clears
+ * its note. A shift ended or deleted in the app meanwhile is left as it is. Returns them as they were.
+ */
+export async function applyWidgetOuts(): Promise<Entry[]> {
+  if (Capacitor.getPlatform() !== 'android') return []
+  let raw: string
+  try {
+    raw = await readPrivateText(WIDGET_OUTS_FILE)
+  } catch { return [] }
+  const out: Entry[] = []
+  try {
+    for (const [id, at] of Object.entries(JSON.parse(raw) as Record<string, number>)) out.push(...clockOutAll(new Date(at), id))
+  } catch { /* a damaged note is dropped below, like a spent one */ }
+  await Filesystem.deleteFile({ path: WIDGET_OUTS_FILE, directory: Directory.Data }).catch(() => {})
+  return out
 }
 
 /**

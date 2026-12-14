@@ -3,10 +3,11 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { CalendarBlankIcon, ClockIcon, GearSixIcon, UsersIcon, XIcon } from '@phosphor-icons/react'
 import { formatters, translator, useFmt, type Key } from './lib/i18n'
-import { applyAutoClockOut, getState, reopenEntries, useStore } from './lib/store'
+import { applyAutoClockOut, getState, reopenEntries, restoreEntries, useStore } from './lib/store'
 import { syncReminders } from './lib/reminders'
-import { applyPendingClosures } from './lib/background'
+import { applyPendingClosures, applyWidgetOuts } from './lib/background'
 import { syncWidget } from './lib/widget'
+import { entryMinutes } from './lib/pay'
 import { backStack } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
 import { showToast, ToastHost } from './components/toast'
@@ -32,20 +33,31 @@ const TABS: [Tab, Key, typeof ClockIcon][] = [
 ]
 
 /**
- * When the app opens or returns: shifts past the auto-close cap close at it, which is said with
+ * When the app opens or returns: shifts clocked out on the widget are written down; shifts past the auto-close cap close at it, which is said with
  * an Undo because it adds paid hours; then an automatic backup is kept if the last is a day old.
  */
 async function openingChecks() {
+  const outs = await applyWidgetOuts() // first: these have their own end, not the cap's
   const pending = await applyPendingClosures()
   const { settings, employees } = getState()
   const closed = [...pending, ...applyAutoClockOut(settings.autoOutHrs)]
+  const f = formatters(settings)
   if (closed.length) {
-    const f = formatters(settings)
     const h = f.hm(settings.autoOutHrs * 60)
     const name = employees.find((e) => e.id === closed[0].empId)?.name ?? ''
     showToast(
       closed.length === 1 ? f.t('toast.autoClosed', { name, date: f.day(closed[0].date), h }) : f.t('toast.autoClosedN', { n: closed.length, h }),
       () => reopenEntries(closed),
+      15_000,
+    )
+  } else if (outs.length) {
+    const { entries } = getState()
+    const name = employees.find((e) => e.id === outs[0].empId)?.name ?? ''
+    const now = entries.find((e) => e.id === outs[0].id) // gone if it ended the minute it began
+    showToast(
+      outs.length > 1 ? f.t('toast.clockedOutAll', { n: outs.length })
+        : now ? f.t('toast.clockedOut', { name, h: f.hm(entryMinutes(now)) }) : f.t('toast.clockOutDropped', { name }),
+      () => restoreEntries(outs),
       15_000,
     )
   }
@@ -102,6 +114,18 @@ export default function App() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const sub = CapApp.addListener('resume', () => void openingChecks())
+    return () => void sub.then((s) => s.remove())
+  }, [])
+
+  // a name tapped on the widget: daftar://person/<id>, from WidgetTapActivity
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    const sub = CapApp.addListener('appUrlOpen', ({ url }) => {
+      const id = url.match(/^daftar:\/\/person\/(.+)$/)?.[1]
+      if (!id) return
+      setTab('employees')
+      setEmpId(decodeURIComponent(id))
+    })
     return () => void sub.then((s) => s.remove())
   }, [])
 

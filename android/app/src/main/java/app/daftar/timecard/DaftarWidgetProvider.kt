@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -13,12 +14,18 @@ import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
 import org.json.JSONObject
 import java.io.File
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+private data class Shift(val id: String, val empId: String, val name: String, val since: String)
 
 /**
  * Home-screen widget: who is on the clock, from the snapshot the app leaves in its own
  * files (widget-state.json, written by the app in lib/widget.ts on clock changes and by
- * the background worker (CapWorker) on its checks). The widget cannot read the notebook
- * itself; tapping it opens the app, where clocking happens. It is drawn as a page of the
+ * the background worker (CapWorker) on its checks). The widget cannot read or write the
+ * notebook itself: a name opens the person's page, and Out leaves a note for the app ([WidgetOuts]),
+ * which the row shows with an Undo until the next check or until the app opens. It is drawn as a page of the
  * ledger in the app's icon, a taller widget has more lines, and names past the last line scroll.
  */
 class DaftarWidgetProvider : AppWidgetProvider() {
@@ -39,64 +46,71 @@ class DaftarWidgetProvider : AppWidgetProvider() {
 
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val views = RemoteViews(context.packageName, R.layout.widget_daftar)
-            var onClock = emptyList<Pair<String, String>>() // name, since
-            // Localized patterns ({n} unsubstituted); empty = English fallback below (pre-localization snapshots).
-            var subNone = ""
-            var subMany = ""
-            try {
-                val file = File(context.filesDir, CapWorkerLogic.FILE_WIDGET_STATE)
-                if (file.exists()) {
-                    val snap = JSONObject(file.readText())
-                    subNone = snap.optString("subNone", "")
-                    subMany = snap.optString("subMany", "")
-                    val arr = snap.optJSONArray("onClock")
-                    if (arr != null) {
-                        onClock = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
-                            .map { it.optString("name") to it.optString("since") }
-                    }
-                }
+            var onClock = emptyList<Shift>()
+            val words = try {
+                JSONObject(File(context.filesDir, CapWorkerLogic.FILE_WIDGET_STATE).readText())
             } catch (e: Exception) {
-                onClock = emptyList()
+                JSONObject() // the app has not been opened yet
             }
+            // Localized patterns ({n} unsubstituted); empty = English fallback (snapshots from before each was added).
+            fun word(key: String, english: String) = words.optString(key).ifEmpty { english }
+            words.optJSONArray("onClock")?.let { arr ->
+                onClock = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+                    .map { Shift(it.optString("id"), it.optString("empId"), it.optString("name"), it.optString("since")) }
+            }
+            val outs = WidgetOuts.read(context)
+            val still = onClock.count { it.id !in outs }
             views.setTextViewText(
                 R.id.widget_sub,
-                when (onClock.size) {
-                    0 -> subNone.ifEmpty { "No one on the clock" }
-                    else -> subMany.ifEmpty { "{n} on the clock" }.replace("{n}", onClock.size.toString())
-                }
+                if (still == 0) word("subNone", "No one on the clock") else word("subMany", "{n} on the clock").replace("{n}", still.toString())
             )
             // the app's language, which can differ from the phone's, is the one its wording came in
-            val rtl = subNone.any { Character.getDirectionality(it) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC }
+            val rtl = words.optString("subNone").any { Character.getDirectionality(it) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC }
             views.setInt(R.id.widget_root, "setLayoutDirection", if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
 
             val fit = rowsThatFit(context, manager, id)
             val scrolls = onClock.size > fit
-            fun row(name: String, since: String) = RemoteViews(context.packageName, R.layout.widget_row).apply {
-                setTextViewText(R.id.widget_row_name, name)
-                setTextViewText(R.id.widget_row_since, since)
+            val tapped = Intent(context, WidgetTapActivity::class.java)
+            /** One shift with its button, or a blank line. Rows of a list fill in the list's one tap; others have their own. */
+            fun row(shift: Shift?) = RemoteViews(context.packageName, R.layout.widget_row).apply {
+                if (shift == null || shift.id.isEmpty()) { // blank, or a snapshot from before rows could be tapped
+                    setTextViewText(R.id.widget_row_name, shift?.name ?: "")
+                    setTextViewText(R.id.widget_row_since, shift?.since ?: "")
+                    setTextViewText(R.id.widget_row_button, "")
+                    if (scrolls) setOnClickFillInIntent(R.id.widget_row, Intent())
+                    return@apply
+                }
+                fun onTap(view: Int, link: Uri) {
+                    if (scrolls) setOnClickFillInIntent(view, Intent().setData(link))
+                    else setOnClickPendingIntent(view, PendingIntent.getActivity(context, 0, Intent(tapped).setData(link), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                }
+                val outAt = outs[shift.id]
+                val out = word("out", "Out")
+                val button = if (outAt == null) out else word("undo", "Undo")
+                val time = outAt?.let { CapWorkerLogic.displayTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()).toLocalTime(), words.optString("am"), words.optString("pm")) }
+                setTextViewText(R.id.widget_row_name, shift.name)
+                setTextColor(R.id.widget_row_name, context.getColor(if (outAt == null) R.color.widget_text else R.color.widget_muted))
+                setTextViewText(R.id.widget_row_since, if (time == null) shift.since else "$out $time")
+                setTextViewText(R.id.widget_row_button, button)
+                setContentDescription(R.id.widget_row_button, "$button, ${shift.name}")
+                onTap(R.id.widget_row, WidgetTapActivity.link(WidgetTapActivity.PERSON, shift.empId))
+                onTap(R.id.widget_row_button, WidgetTapActivity.link(if (outAt == null) WidgetTapActivity.OUT else WidgetTapActivity.UNDO, shift.id))
             }
-            val open = Intent(context, MainActivity::class.java)
             views.setViewVisibility(R.id.widget_rows, if (scrolls) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.widget_list, if (scrolls) View.VISIBLE else View.GONE)
             views.removeAllViews(R.id.widget_rows)
             if (scrolls) {
                 val items = RemoteViewsCompat.RemoteCollectionItems.Builder().setViewTypeCount(1)
-                onClock.forEachIndexed { i, (name, since) ->
-                    items.addItem(i.toLong(), row(name, since).apply { setOnClickFillInIntent(R.id.widget_row, Intent()) })
-                }
+                onClock.forEachIndexed { i, shift -> items.addItem(i.toLong(), row(shift)) }
                 RemoteViewsCompat.setRemoteAdapter(context, views, id, R.id.widget_list, items.build())
-                // a list takes the taps on its rows for itself, and opens the app through this template
-                val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-                views.setPendingIntentTemplate(
-                    R.id.widget_list,
-                    PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
-                )
+                val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0 // rows fill in their link
+                views.setPendingIntentTemplate(R.id.widget_list, PendingIntent.getActivity(context, 1, tapped, PendingIntent.FLAG_UPDATE_CURRENT or mutable))
             } else {
                 // blank lines to one past the last, so the ruling runs off the page
-                for (i in 0..fit) views.addView(R.id.widget_rows, onClock.getOrNull(i)?.let { row(it.first, it.second) } ?: row("", ""))
+                for (i in 0..fit) views.addView(R.id.widget_rows, row(onClock.getOrNull(i)))
             }
             val pi = PendingIntent.getActivity(
-                context, 0, open,
+                context, 0, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_root, pi)
@@ -108,7 +122,7 @@ class DaftarWidgetProvider : AppWidgetProvider() {
             val res = context.resources
             val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) * res.displayMetrics.density
             val room = height - res.getDimension(R.dimen.widget_header_height) - res.getDimension(R.dimen.widget_bottom)
-            return (room / res.getDimension(R.dimen.widget_row_height)).toInt().coerceIn(2, 12)
+            return (room / res.getDimension(R.dimen.widget_row_height)).toInt().coerceIn(1, 12)
         }
     }
 }

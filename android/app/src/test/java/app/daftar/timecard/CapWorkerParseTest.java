@@ -24,6 +24,8 @@ public class CapWorkerParseTest {
             + "\"remindTitle\": \"Still clocked in\","
             + "\"subNone\": \"none:{n}\","
             + "\"subMany\": \"many:{n}\","
+            + "\"out\": \"Out\","
+            + "\"undo\": \"Undo\","
             + "\"am\": \"AM\","
             + "\"pm\": \"PM\","
             + "\"employees\": ["
@@ -45,6 +47,8 @@ public class CapWorkerParseTest {
         assertEquals("Still clocked in", input.remindTitle);
         assertEquals("none:{n}", input.subNone);
         assertEquals("many:{n}", input.subMany);
+        assertEquals("Out", input.out);
+        assertEquals("Undo", input.undo);
         assertEquals("AM", input.am);
         assertEquals("PM", input.pm);
 

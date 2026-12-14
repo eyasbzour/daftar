@@ -206,11 +206,11 @@ export function resumeEntry(entry: Entry) {
 }
 
 /**
- * Clocks out everyone on the clock (shifts open for over a day are left for someone to fix) and
- * returns the entries as they were, for Undo.
+ * Clocks out everyone on the clock, or only the shift `id` (shifts open for over a day are left for
+ * someone to fix), and returns the entries as they were, for Undo.
  */
-export function clockOutAll(now = new Date()): Entry[] {
-  const live = state.entries.filter((e) => isLive(e, now.getTime()))
+export function clockOutAll(now = new Date(), id?: string): Entry[] {
+  const live = state.entries.filter((e) => isLive(e, now.getTime()) && (!id || e.id === id))
   const end = nowHM(now), today = isoDate(now)
   const ids = new Set(live.map((e) => e.id))
   const at = stamp()

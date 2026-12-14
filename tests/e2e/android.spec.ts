@@ -70,6 +70,23 @@ test('a shift the background check closed is applied once, said, and its file cl
   expect(await privateFiles(page)).not.toHaveProperty('pending-closures.json')
 })
 
+test('a clock-out on the widget is written down at the moment it was tapped, and can be undone', async ({ page }) => {
+  const [started, tapped] = [minutesAgo(5 * 60), minutesAgo(60)]
+  const at = new Date(`${tapped.date}T${tapped.hm}:00`).getTime()
+  await fakeAndroid(page, { 'widget-outs.json': JSON.stringify({ x1: at, gone: at }) })
+  await seedState(page, makeState({
+    settings: { autoOutHrs: 3 }, // past the limit too: the tap's own time wins
+    employees: [employee({ id: 'e1', name: 'Rami' })],
+    entries: [entry({ id: 'x1', empId: 'e1', date: started.date, start: started.hm })],
+  }))
+  await page.goto('/')
+  await expect(toast(page)).toContainText('Rami clocked out · 4h')
+  expect((await storedState(page)).entries[0].end).toBe(tapped.hm)
+  await expect.poll(async () => Object.keys(await privateFiles(page))).not.toContain('widget-outs.json')
+  await toast(page).getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(async () => (await storedState(page)).entries[0].end).toBeFalsy()
+})
+
 test('reminder time can be set, persists, then cleared', async ({ page }) => {
   await fakeAndroid(page)
   await seedState(page, makeState({ employees: [employee({ id: 'e1', name: 'Rami' })], entries: [entry({ id: 'x', empId: 'e1', date: isoOf(new Date()), hours: 1 })] }))
