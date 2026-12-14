@@ -7,12 +7,12 @@ import { applyAutoClockOut, getState, save, useStore } from './lib/store'
 import { syncReminders } from './lib/reminders'
 import { applyWidgetOuts } from './lib/background'
 import { setTrouble, useTrouble } from './lib/trouble'
-import { backStack, useAppEvent } from './components/hooks'
+import { backStack, useAppEvent, useDesk } from './components/hooks'
 import { UpdateAction, updateError, updateHint } from './components/UpdateAction'
 import { clockedOutText, showToast, ToastHost } from './components/toast'
 import { APP_VERSION, checkForUpdate, checkIfStale, dismissUpdate, useDismissed, useUpdate } from './lib/update'
 import { maybeAutoBackup } from './lib/autobackup'
-import { firstOpen, Opening } from './components/Wordmark'
+import { firstOpen, Opening, Wordmark } from './components/Wordmark'
 import { GuideNote, GuideSetup, PencilRing } from './components/Guide'
 import { WhatsNew } from './components/WhatsNew'
 import { guideTab, useGuide, type Tab } from './lib/guide'
@@ -60,6 +60,7 @@ export default function App() {
   const guide = useGuide()
   const guiding = guide !== 'setup' && guide !== 'done'
   const trouble = useTrouble()
+  const desk = useDesk()
   const elsewhere = guideTab(guide, tab, employees.length)
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export default function App() {
   return (
     <div className={`app${guiding || trouble ? ' has-top' : ''}`}>
       {(guiding || trouble) && (
-        <div>
+        <div className="app-top">
           {guiding && <GuideNote tab={tab} person={tab === 'employees' && empId != null} go={elsewhere} />}
           <TroubleBar />
         </div>
@@ -118,6 +119,7 @@ export default function App() {
       </main>
       <ToastHost />
       <nav className="tabs">
+        {desk && <Wordmark />}
         {TABS.map(([id, label, Icon]) => (
           <button
             key={id}

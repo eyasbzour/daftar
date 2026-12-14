@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { App as CapApp, type BackButtonListenerEvent, type URLOpenListenerEvent } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+
+/* A window this wide gets the desktop layout (desk.css); phones, held sideways too, are narrower. */
+const desk = matchMedia('(min-width: 1080px)')
+const mark = () => document.documentElement.toggleAttribute('data-desk', desk.matches)
+mark()
+desk.addEventListener('change', mark)
+export const isDesk = () => desk.matches
+export const useDesk = () => useSyncExternalStore((cb) => (desk.addEventListener('change', cb), () => desk.removeEventListener('change', cb)), isDesk)
 
 /* Android back button: open sheets and select modes register a closer here; App pops the newest first. */
 export const backStack: (() => void)[] = []

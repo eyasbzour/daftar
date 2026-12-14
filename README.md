@@ -8,7 +8,7 @@ Daftar is a timecard app for small businesses. You clock your employees in and o
 
 There is no account and no server. Everything you enter stays on your device, in English or Arabic.
 
-**[Download the Android app](https://github.com/eyasbzour/daftar/releases/latest)** (Android 8 or later), or [use it in a browser](https://eyasbzour.github.io/daftar/). On an iPhone, open the browser version in Safari and choose Share > Add to Home Screen.
+**[Download the Android app](https://github.com/eyasbzour/daftar/releases/latest)** (Android 8 or later), or [use it in a browser](https://eyasbzour.github.io/daftar/). On a computer it fills the window, with each person's days open beside the list. On an iPhone, open the browser version in Safari and choose Share > Add to Home Screen.
 
 <p align="center">
   <img src="docs/screenshots/today-en.png" width="160" alt="Today: who is on shift">

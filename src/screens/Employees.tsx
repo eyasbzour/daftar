@@ -11,7 +11,7 @@ import { Empty, Field, SearchField } from '../components/ui'
 import { PickAll, PickBox, SelectToggle, usePicking } from '../components/picking'
 import { PaySheet } from '../components/PaySheet'
 import { PeriodPicker, periodWords, usePeriod } from '../components/pickers/PeriodPicker'
-import { useNow } from '../components/hooks'
+import { useDesk, useNow } from '../components/hooks'
 import { PencilRing } from '../components/Guide'
 import { guidePerson, useGuide } from '../lib/guide'
 import { Picker } from '../components/pickers/Picker'
@@ -20,11 +20,23 @@ import { showToast } from '../components/toast'
 
 export function Employees({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
   const { employees } = useStore()
+  const { locale } = useFmt()
+  const desk = useDesk()
   const open = employees.find((e) => e.id === openId)
+  if (desk && employees.length > 0) {
+    const beside = open ?? sortByName(employees, locale)[0]
+    return (
+      <div className="panes panes-people">
+        <div className="screen"><EmployeeList onOpen={setOpenId} openId={beside.id} /></div>
+        <div className="screen" key={beside.id}><EmployeeDetail emp={beside} /></div>
+      </div>
+    )
+  }
   return open ? <EmployeeDetail emp={open} onBack={() => setOpenId(null)} /> : <EmployeeList onOpen={setOpenId} />
 }
 
-function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
+/** `openId` is the person open beside the list, on a wide window. */
+function EmployeeList({ onOpen, openId }: { onOpen: (id: string) => void; openId?: string }) {
   const { employees, entries, settings } = useStore()
   useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
@@ -123,7 +135,7 @@ function EmployeeList({ onOpen }: { onOpen: (id: string) => void }) {
               return (
                 <li key={e.id} id={`emp-${e.id}`} className={e.id === newId ? 'is-new' : undefined}>
                   <PickBox picking={picking} id={e.id} label={`${e.name}, ${f.money(r.pay)}, ${f.hm(r.minutes)} ${when}`} />
-                  <button className="emp-row" inert={picking.on} onClick={() => onOpen(e.id)}>
+                  <button className="emp-row" aria-current={e.id === openId || undefined} inert={picking.on} onClick={() => onOpen(e.id)}>
                     <span className="emp-main">
                       <span className="emp-name" dir="auto">{e.name}</span>
                       <span className="emp-sub">
@@ -208,7 +220,8 @@ function RowTrace({ first, last }: { first: boolean; last: boolean }) {
 /** What the paid check is about to do: settle a day, clear its mark, or settle a changed day at its new pay. */
 type PayQuestion = { kind: 'pay' | 'unpay' | 'again'; date: string; now: number; was: number }
 
-function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) {
+/** Without `onBack` it is beside the list, which is the way to anyone else. */
+function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack?: () => void }) {
   const { entries, settings, paid } = useStore()
   useNow(60_000) // shifts on the clock keep counting
   const f = useFmt()
@@ -226,7 +239,7 @@ function EmployeeDetail({ emp, onBack }: { emp: Employee; onBack: () => void }) 
   return (
     <>
       <header className="top">
-        <button className="icon-btn" aria-label={t('common.back')} onClick={onBack}><ArrowLeftIcon size={20} className="flip" /></button>
+        {onBack && <button className="icon-btn" aria-label={t('common.back')} onClick={onBack}><ArrowLeftIcon size={20} className="flip" /></button>}
         <div className="top-title">
           <h1 dir="auto">{emp.name}</h1>
           <p className="muted num">

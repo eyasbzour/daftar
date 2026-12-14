@@ -63,6 +63,7 @@ export function Settings() {
     <>
       <header className="top"><h1>{t('nav.settings')}</h1></header>
 
+      <div className="settings">
       <section className="group">
         <h2 className="group-title">{t('set.biz')}</h2>
         <Field label={t('set.bizName')} hint={t('set.bizHint')}>
@@ -200,6 +201,7 @@ export function Settings() {
           </div>
         </dl>
       </section>
+      </div>
     </>
   )
 }

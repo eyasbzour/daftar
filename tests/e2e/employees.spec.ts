@@ -216,7 +216,7 @@ test('a raise in Settings leaves the days before today at the pay they had', asy
 })
 
 test('the Select bar slides in and out without making a short list scroll', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize({ width: 800, height: 800 })
   await seedState(page, makeState({ settings: { rate: 20 }, employees: [employee({ id: 'e1', name: 'Amal' }), employee({ id: 'e2', name: 'Rami' })] }))
   await page.goto('/')
   for (const tab of ['Today', 'Employees'] as const) {

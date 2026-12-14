@@ -8,7 +8,7 @@ import { type Employee, type Entry } from '../lib/types'
 import { clockedOutText, showToast } from '../components/toast'
 import { Empty, SearchField } from '../components/ui'
 import { PickAll, PickBox, SelectToggle, usePicking } from '../components/picking'
-import { useNow } from '../components/hooks'
+import { useDesk, useNow } from '../components/hooks'
 import { Wordmark } from '../components/Wordmark'
 import { PencilRing } from '../components/Guide'
 import { useGuide } from '../lib/guide'
@@ -25,6 +25,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
   const now = useNow(20_000)
   const [adding, setAdding] = useState(false)
   const guide = useGuide()
+  const desk = useDesk() // both groups side by side, always, so clocking in moves a row and not the page
   const [choosing, setChoosing] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const picking = usePicking() // to clock several in or out at once
@@ -107,7 +108,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
           <h1>{t('nav.today')}</h1>
           <p className="muted">{longDate}{onShiftCount > 0 && <> · <span className="live">{t('today.onShift', { n: onShiftCount })}</span></>}</p>
         </div>
-        <Wordmark />
+        {!desk && <Wordmark />}
       </header>
 
       {defaultRate(settings) === 0 && everyone.some((e) => ownRate(e, settings) == null) && (
@@ -132,7 +133,7 @@ export function Today({ goSettings }: { goSettings: () => void }) {
             <div className={`list-head${picking.cls}`}>
               <div className="list-head-swap">
                 <div className="when-picking">
-                  {onShift.length === 0 && groupBox(others)}
+                  {onShift.length === 0 && !desk && groupBox(others)}
                   <span>{t('bulk.picked', { n: pickedIn.length + pickedOut.length })}</span>
                 </div>
                 {liveCount >= 2 && !q.trim() && (
@@ -146,22 +147,24 @@ export function Today({ goSettings }: { goSettings: () => void }) {
             </div>
           )}
           {people.length === 0 && <p className="muted pad">{t('emp.noMatch', { q: q.trim() })}</p>}
-          {onShift.length > 0 && (
+          <div className="today-groups">
+          {(onShift.length > 0 || (desk && people.length > 0)) && (
             <section className={`today-group${picking.cls}`}>
               <div className="today-group-head">
                 <h2>{t('today.onShiftGroup')}</h2>
                 {groupBox(onShift)}
               </div>
-              <ul className="list">{onShift.map(row)}</ul>
+              {onShift.length > 0 ? <ul className="list">{onShift.map(row)}</ul> : onShiftCount === 0 && <p className="group-none">{t('today.nobodyOn')}</p>}
             </section>
           )}
-          {others.length > 0 && (
+          {(others.length > 0 || (desk && people.length > 0)) && (
             <section className={`today-group${picking.cls}`}>
               {/* with nobody on shift there is one group, and its All box is in the line above */}
-              {onShift.length > 0 && <div className="today-group-head"><h2>{t('today.othersGroup')}</h2>{groupBox(others)}</div>}
-              <ul className="list">{others.map(row)}</ul>
+              {(onShift.length > 0 || desk) && <div className="today-group-head"><h2>{t('today.othersGroup')}</h2>{groupBox(others)}</div>}
+              {others.length > 0 ? <ul className="list">{others.map(row)}</ul> : onShiftCount === everyone.length && <p className="group-none">{t('today.everyoneOn')}</p>}
             </section>
           )}
+          </div>
         </>
       )}
       <div className={`pick-bar${picking.on ? ' is-on' : ''}`}>

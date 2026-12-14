@@ -59,7 +59,8 @@ export function ForgottenSheet({ entry, onDone, onClose }: { entry?: Entry; onDo
   )
 }
 
-function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSaved?: () => void }) {
+/** One day: everyone's time on it, and adding or changing any. */
+export function DayBody({ date, empId, onSaved }: { date: string; empId?: string; onSaved?: () => void }) {
   const { employees, entries, settings } = useStore()
   const f = useFmt()
   const { t } = f
