@@ -214,3 +214,27 @@ test('a raise in Settings leaves the days before today at the pay they had', asy
   await expect(remaining).toHaveText(/^\D*0(\.00)?\D*$/)
   await expect(page.locator('.paid-changed')).toHaveCount(0)
 })
+
+test('the Select bar slides in and out without making a short list scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await seedState(page, makeState({ settings: { rate: 20 }, employees: [employee({ id: 'e1', name: 'Amal' }), employee({ id: 'e2', name: 'Rami' })] }))
+  await page.goto('/')
+  for (const tab of ['Today', 'Employees'] as const) {
+    await gotoTab(page, tab)
+    for (const name of ['Select', 'Cancel']) {
+      // the most the screen could scroll on any frame of the slide
+      const most = page.evaluate(() => new Promise<number>((done) => {
+        const screen = document.querySelector('.screen')!
+        const t0 = performance.now()
+        let most = 0
+        const look = () => {
+          most = Math.max(most, screen.scrollHeight - screen.clientHeight)
+          if (performance.now() - t0 < 900) requestAnimationFrame(look); else done(most)
+        }
+        look()
+      }))
+      await page.getByRole('button', { name, exact: true }).click()
+      expect(await most, `${tab}, ${name}`).toBe(0)
+    }
+  }
+})
